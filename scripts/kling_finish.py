@@ -32,14 +32,20 @@ yy = np.mgrid[0:H, 0:W][0].astype(np.float32)
 g = np.clip((yy - 1060) / 520, 0, 1); g = g * g * (3 - 2 * g)
 GRAD = (1 - 0.58 * g)[..., None]
 
-def line_layer(text, size, y):
+def line_layer(text, size, y, max_w=940):
+    while size > 30:
+        ft = ImageFont.truetype(FD + "SST-Arabic-Bold.ttf", size)
+        if ft.getlength(text, direction="rtl", language="ar") <= max_w: break
+        size -= 2
     L = Image.new("L", (W, H), 0); d = ImageDraw.Draw(L)
-    d.text((540, y), text, font=ImageFont.truetype(FD + "SST-Arabic-Bold.ttf", size), fill=255,
-           anchor="mm", direction="rtl", language="ar")
+    d.text((540, y), text, font=ft, fill=255, anchor="mm", direction="rtl", language="ar")
+    print("line", text, "size", size)
     a = np.array(L).astype(np.float32) / 255
     xs = np.where(a.max(0) > 0)[0]
     return a, xs.min(), xs.max()
-LINES = [line_layer("يا هلا فيك", 150, 1330), line_layer("في لقاءات القصيم", 78, 1480)]
+L1 = sys.argv[sys.argv.index("--l1") + 1] if "--l1" in sys.argv else "يا هلا فيك"
+L2 = sys.argv[sys.argv.index("--l2") + 1] if "--l2" in sys.argv else "في لقاءات القصيم"
+LINES = [line_layer(L1, 150, 1330), line_layer(L2, 78, 1480)]
 STARTS, DUR = [0.6, 1.35], 0.9                    # seconds: type-in start per line, sweep duration
 xx = np.arange(W, dtype=np.float32)[None, :]
 
