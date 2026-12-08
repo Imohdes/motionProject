@@ -11,6 +11,10 @@
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{background:#005688}
 body{font-family:'SST Arabic',sans-serif;color:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body.L-bg .page *{color:transparent !important}
+body.L-fg .page *{background:none !important;border-color:transparent !important;box-shadow:none !important}
+body.L-fg .page img,body.L-fg .page svg,body.L-fg .page .shape{visibility:hidden !important}
+body.L-fg .nx,body.L-fg .ln b{visibility:hidden !important}
 /* NOTE: no blurred shadows / filters / translucent overlays — they become raster tiles in PDF
    viewers and show up as dark squares. Depth is drawn with crisp solid shapes instead. */
 .page{position:relative;overflow:hidden;background:#005688}
@@ -35,7 +39,7 @@ body{font-family:'SST Arabic',sans-serif;color:#fff;-webkit-print-color-adjust:e
 /* map */
 .mapwrap{position:absolute}
 .mapwrap img.map{position:absolute;inset:0;width:100%;height:100%}
-.c-g{--c:var(--green);--cd:#00784C;--t:#D8F2E7;--m:#7FCCAC} .c-b{--c:var(--blue);--cd:#003A5C;--t:#D9E8F1;--m:#7FA9C3} .c-o{--c:var(--orange);--cd:#A3561A;--t:#F9E6D6;--m:#EBB385}
+.c-g{--c:var(--green);--cd:#00784C;--rgb:1,170,107} .c-b{--c:var(--blue);--cd:#003A5C;--rgb:40,140,200} .c-o{--c:var(--orange);--cd:#A3561A;--rgb:220,123,44}
 /* map marker: white teardrop with a coloured ring + number, coloured label pill */
 .mk{position:absolute;transform:translate(-50%,-50%)}
 .mk svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
@@ -46,37 +50,36 @@ body{font-family:'SST Arabic',sans-serif;color:#fff;-webkit-print-color-adjust:e
 /* portrait: stacked steps */
 .steps{position:absolute}
 .phase{display:flex;align-items:center;gap:10px}
-.chip{display:inline-flex;align-items:center;gap:8px;border-radius:999px;background:#fff;color:var(--c);font-weight:700;border:2px solid var(--c)}
-.chip::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c)}
-.card{position:relative;background:#fff;border-radius:16px;color:var(--navy)}
+.chip{display:inline-flex;align-items:center;gap:8px;border-radius:999px;background:var(--c);color:#fff;font-weight:700;border:2px solid #fff}
+.chip::before{content:"";width:8px;height:8px;border-radius:50%;background:#fff}
+.card{position:relative;border-radius:18px;color:#fff;background:linear-gradient(135deg,rgba(255,255,255,.24) 0%,rgba(255,255,255,.10) 55%,rgba(255,255,255,.06) 100%),rgba(0,40,72,.30);border:1px solid rgba(255,255,255,.38)}
 .hd{position:relative}
-.nx{position:absolute;right:0;top:0;font-weight:700;line-height:1;color:var(--c);direction:ltr;letter-spacing:-.5px}
-.bar{position:absolute;left:0;right:-6px;overflow:hidden;border-radius:999px;background:linear-gradient(270deg,var(--t) 0%,var(--t) 30%,#fff 100%)}
-.bar .nx{color:var(--m)}                      /* the numeral seen "through" the bar */
-.bar h3{position:absolute;top:50%;transform:translateY(-50%);font-weight:700;color:var(--c);line-height:1;white-space:nowrap}
-.card p{font-weight:400;color:var(--ink2);line-height:1.45}
-.p-v .steps{left:34px;right:34px;top:440px}
-.p-v .phase{margin:1px 0 7px}
+.nx{position:absolute;right:0;top:0;font-weight:700;line-height:1;direction:ltr;letter-spacing:-.5px;color:transparent;
+  background:linear-gradient(180deg,#fff 0%,#fff 58%,rgba(255,255,255,.6) 100%);-webkit-background-clip:text;background-clip:text}
+.bar{position:absolute;left:0;right:-6px;border-radius:999px;background:linear-gradient(270deg,rgba(var(--rgb),.42) 0%,rgba(var(--rgb),.5) 6%,rgba(var(--rgb),.95) 11%,rgba(var(--rgb),.62) 40%,rgba(var(--rgb),0) 100%)}
+.bar h3{position:absolute;top:50%;transform:translateY(-50%);font-weight:700;color:#fff;line-height:1;white-space:nowrap}
+.card p{font-weight:400;color:#F2F8FB;line-height:1.45}
+.p-v .steps{left:34px;right:34px;top:436px}
+.p-v .phase{margin:1px 0 6px}
 .p-v .chip{font-size:13.5px;padding:4px 14px 5px}
-.p-v .card{padding:7px 22px 7px 18px;margin-bottom:6px}
-.p-v .hd{height:40px}
+.p-v .card{padding:5px 22px 6px 18px;margin-bottom:5px}
+.p-v .hd{height:41px}
 .p-v .nx{font-size:35px}
-.p-v .bar{top:18px;height:24px}
-.p-v .bar .nx{top:-18px;right:6px}
-.p-v .hd > .nx{right:0}
+.p-v .bar{top:20px;height:22px}
 .p-v .bar h3{right:58px;font-size:16.5px}
 .p-v .card p{font-size:13.2px;padding-right:58px;margin-top:1px}
 
 /* landscape: three columns */
 .p-h .cols{position:absolute;left:40px;right:40px;top:484px;height:188px;display:grid;grid-template-columns:1fr 1.9fr 1fr;gap:16px;direction:rtl}
-.col{position:relative;background:#fff;border-radius:16px;color:var(--navy);padding:14px 18px 10px;overflow:hidden}
-.col::before{content:"";position:absolute;left:0;right:0;top:0;height:6px;background:var(--c)}
-.col h3{display:flex;align-items:center;gap:8px;font-weight:700;font-size:18px;color:var(--c);margin:2px 0 6px}
-.col h3::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--c)}
-.col li{list-style:none;display:flex;gap:10px;align-items:flex-start;font-size:13.2px;line-height:1.5;color:var(--navy);margin-bottom:3px}
-.col li .ln{flex:none;position:relative;width:34px;height:21px}
-.col li .ln i{position:absolute;right:-3px;left:-6px;top:10px;height:11px;border-radius:999px;background:linear-gradient(270deg,var(--t),#fff)}
-.col li .ln b{position:absolute;right:0;top:-1px;font-weight:700;font-size:20px;line-height:1;color:var(--c);direction:ltr;letter-spacing:-.3px}
+.col{position:relative;border-radius:18px;color:#fff;padding:14px 18px 10px;overflow:hidden;background:linear-gradient(135deg,rgba(255,255,255,.24) 0%,rgba(255,255,255,.10) 55%,rgba(255,255,255,.06) 100%),rgba(0,40,72,.30);border:1px solid rgba(255,255,255,.38)}
+.col::before{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:var(--c)}
+.col h3{display:flex;align-items:center;gap:8px;font-weight:700;font-size:18px;color:#fff;margin:2px 0 6px}
+.col h3::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--c);border:2px solid #fff}
+.col li{list-style:none;display:flex;gap:10px;align-items:flex-start;font-size:13.2px;line-height:1.5;color:#F2F8FB;margin-bottom:3px}
+.col li .ln{flex:none;position:relative;width:36px;height:22px}
+.col li .ln i{position:absolute;right:-4px;left:-8px;top:10px;height:12px;border-radius:999px;background:linear-gradient(270deg,rgba(var(--rgb),.95),rgba(var(--rgb),0))}
+.col li .ln b{position:absolute;right:0;top:-2px;font-weight:700;font-size:21px;line-height:1;direction:ltr;letter-spacing:-.3px;color:transparent;
+  background:linear-gradient(180deg,#fff 0%,#fff 50%,rgba(255,255,255,.45) 100%);-webkit-background-clip:text;background-clip:text}
 
 /* footer */
 .ftr{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;gap:22px;background:#00436B;font-weight:700}
@@ -91,7 +94,9 @@ body{font-family:'SST Arabic',sans-serif;color:#fff;-webkit-print-color-adjust:e
 <script>
 (() => {
 const O = new URLSearchParams(location.search).get('o') === 'h' ? 'h' : 'v';
-document.body.className = 'p-' + O;
+const QP = new URLSearchParams(location.search), LAYER = QP.get('layer') || 'all';
+document.body.className = 'p-' + O + (LAYER !== 'all' ? ' L-' + LAYER : '');
+if (LAYER === 'fg') document.querySelector('.page').style.setProperty('background', `url('${QP.get('bg')}') center/100% 100% no-repeat`, 'important');
 const V = O === 'v';
 const page = document.querySelector('.page');
 const add = (html, parent = page) => { const t = document.createElement('template'); t.innerHTML = html.trim(); const e = t.content.firstElementChild; parent.appendChild(e); return e; };
@@ -156,7 +161,7 @@ if (V) {
   const box = add(`<div class="steps"></div>`);
   PHASES.forEach((ph, i) => {
     add(`<div class="phase"><span class="chip ${ph.c}">${ph.t}</span></div>`, box);
-    STEPS.filter(s => s.ph === i).forEach(s => add(`<div class="card ${s.c}"><div class="hd"><span class="nx">${two(s.n)}</span><div class="bar"><span class="nx">${two(s.n)}</span><h3>${s.t}</h3></div></div><p>${s.d}</p></div>`, box));
+    STEPS.filter(s => s.ph === i).forEach(s => add(`<div class="card ${s.c}"><div class="hd"><span class="nx">${two(s.n)}</span><div class="bar"><h3>${s.t}</h3></div></div><p>${s.d}</p></div>`, box));
   });
 } else {
   const cols = add(`<div class="cols"></div>`);
