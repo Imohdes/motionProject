@@ -35,7 +35,7 @@ body{font-family:'SST Arabic',sans-serif;color:#fff;-webkit-print-color-adjust:e
 /* map */
 .mapwrap{position:absolute}
 .mapwrap img.map{position:absolute;inset:0;width:100%;height:100%}
-.c-g{--c:var(--green);--cd:#00784C} .c-b{--c:var(--blue);--cd:#003A5C} .c-o{--c:var(--orange);--cd:#A3561A}
+.c-g{--c:var(--green);--cd:#00784C;--t:#D8F2E7;--m:#7FCCAC} .c-b{--c:var(--blue);--cd:#003A5C;--t:#D9E8F1;--m:#7FA9C3} .c-o{--c:var(--orange);--cd:#A3561A;--t:#F9E6D6;--m:#EBB385}
 /* map marker: white teardrop with a coloured ring + number, coloured label pill */
 .mk{position:absolute;transform:translate(-50%,-50%)}
 .mk svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
@@ -48,19 +48,24 @@ body{font-family:'SST Arabic',sans-serif;color:#fff;-webkit-print-color-adjust:e
 .phase{display:flex;align-items:center;gap:10px}
 .chip{display:inline-flex;align-items:center;gap:8px;border-radius:999px;background:#fff;color:var(--c);font-weight:700;border:2px solid var(--c)}
 .chip::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c)}
-.card{position:relative;display:flex;align-items:center;gap:14px;background:#fff;border-radius:16px;color:var(--navy)}
-.tile{flex:none;display:grid;place-items:center;border-radius:12px;background:var(--c);color:#fff;font-weight:700;letter-spacing:.5px;position:relative}
-.tile::after{content:"";position:absolute;left:4px;right:4px;bottom:-4px;height:4px;border-radius:0 0 8px 8px;background:var(--cd)}
-.tile span{display:block;line-height:1;direction:ltr}
-.card h3{font-weight:700;color:var(--c);line-height:1.25}
+.card{position:relative;background:#fff;border-radius:16px;color:var(--navy)}
+.hd{position:relative}
+.nx{position:absolute;right:0;top:0;font-weight:700;line-height:1;color:var(--c);direction:ltr;letter-spacing:-.5px}
+.bar{position:absolute;left:0;right:-6px;overflow:hidden;border-radius:999px;background:linear-gradient(270deg,var(--t) 0%,var(--t) 30%,#fff 100%)}
+.bar .nx{color:var(--m)}                      /* the numeral seen "through" the bar */
+.bar h3{position:absolute;top:50%;transform:translateY(-50%);font-weight:700;color:var(--c);line-height:1;white-space:nowrap}
 .card p{font-weight:400;color:var(--ink2);line-height:1.45}
-.p-v .steps{left:34px;right:34px;top:448px}
-.p-v .phase{margin:2px 0 9px}
-.p-v .chip{font-size:14.5px;padding:5px 15px 6px}
-.p-v .card{padding:8px 18px 8px 16px;margin-bottom:9px;min-height:62px}
-.p-v .tile{width:44px;height:42px;font-size:18px}
-.p-v .card h3{font-size:17.5px}
-.p-v .card p{font-size:13.4px}
+.p-v .steps{left:34px;right:34px;top:440px}
+.p-v .phase{margin:1px 0 7px}
+.p-v .chip{font-size:13.5px;padding:4px 14px 5px}
+.p-v .card{padding:7px 22px 7px 18px;margin-bottom:6px}
+.p-v .hd{height:40px}
+.p-v .nx{font-size:35px}
+.p-v .bar{top:18px;height:24px}
+.p-v .bar .nx{top:-18px;right:6px}
+.p-v .hd > .nx{right:0}
+.p-v .bar h3{right:58px;font-size:16.5px}
+.p-v .card p{font-size:13.2px;padding-right:58px;margin-top:1px}
 
 /* landscape: three columns */
 .p-h .cols{position:absolute;left:40px;right:40px;top:484px;height:188px;display:grid;grid-template-columns:1fr 1.9fr 1fr;gap:16px;direction:rtl}
@@ -68,15 +73,16 @@ body{font-family:'SST Arabic',sans-serif;color:#fff;-webkit-print-color-adjust:e
 .col::before{content:"";position:absolute;left:0;right:0;top:0;height:6px;background:var(--c)}
 .col h3{display:flex;align-items:center;gap:8px;font-weight:700;font-size:18px;color:var(--c);margin:2px 0 6px}
 .col h3::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--c)}
-.col li{list-style:none;display:flex;gap:9px;align-items:flex-start;font-size:13.2px;line-height:1.5;color:var(--navy);margin-bottom:4px}
-.col li .tile{width:26px;height:20px;border-radius:6px;font-size:11px;margin-top:1px}
-.col li .tile::after{display:none}
+.col li{list-style:none;display:flex;gap:10px;align-items:flex-start;font-size:13.2px;line-height:1.5;color:var(--navy);margin-bottom:3px}
+.col li .ln{flex:none;position:relative;width:34px;height:21px}
+.col li .ln i{position:absolute;right:-3px;left:-6px;top:10px;height:11px;border-radius:999px;background:linear-gradient(270deg,var(--t),#fff)}
+.col li .ln b{position:absolute;right:0;top:-1px;font-weight:700;font-size:20px;line-height:1;color:var(--c);direction:ltr;letter-spacing:-.3px}
 
 /* footer */
 .ftr{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;gap:22px;background:#00436B;font-weight:700}
 .ftr .tg{color:#FFC08A}
 .ftr .dot{width:6px;height:6px;border-radius:50%;background:#8FB3C9}
-.p-v .ftr{height:62px;font-size:17px}
+.p-v .ftr{height:56px;font-size:17px}
 .p-h .ftr{height:34px;font-size:14px}
 </style>
 </head>
@@ -150,12 +156,12 @@ if (V) {
   const box = add(`<div class="steps"></div>`);
   PHASES.forEach((ph, i) => {
     add(`<div class="phase"><span class="chip ${ph.c}">${ph.t}</span></div>`, box);
-    STEPS.filter(s => s.ph === i).forEach(s => add(`<div class="card ${s.c}"><div class="tile"><span>${two(s.n)}</span></div><div><h3>${s.t}</h3><p>${s.d}</p></div></div>`, box));
+    STEPS.filter(s => s.ph === i).forEach(s => add(`<div class="card ${s.c}"><div class="hd"><span class="nx">${two(s.n)}</span><div class="bar"><span class="nx">${two(s.n)}</span><h3>${s.t}</h3></div></div><p>${s.d}</p></div>`, box));
   });
 } else {
   const cols = add(`<div class="cols"></div>`);
   PHASES.forEach((ph, i) => {
-    add(`<div class="col ${ph.c}"><h3>${ph.t}</h3><ul>${STEPS.filter(s => s.ph === i).map(s => `<li class="${s.c}"><span class="tile"><span>${two(s.n)}</span></span><span>${s.d}</span></li>`).join('')}</ul></div>`, cols);
+    add(`<div class="col ${ph.c}"><h3>${ph.t}</h3><ul>${STEPS.filter(s => s.ph === i).map(s => `<li class="${s.c}"><span class="ln"><i></i><b>${two(s.n)}</b></span><span>${s.d}</span></li>`).join('')}</ul></div>`, cols);
   });
 }
 
