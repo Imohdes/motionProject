@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>رحلتك في لقاءات القصيم</title>
+<style>
+@font-face{font-family:'SST Arabic';src:url('../assets/fonts/SSTArabic-Roman.ttf') format('truetype');font-weight:400}
+@font-face{font-family:'SST Arabic';src:url('../assets/fonts/SSTArabic-Medium.ttf') format('truetype');font-weight:500}
+@font-face{font-family:'SST Arabic';src:url('../assets/fonts/SSTArabic-Bold.ttf') format('truetype');font-weight:700}
+:root{--blue:#005688;--green:#01AA6B;--orange:#DC7B2C;--navy:#0E2A47;--ink2:#4F6275}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#005688}
+body{font-family:'SST Arabic',sans-serif;color:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.page{position:relative;overflow:hidden;background:#005688}
+.p-v .page{width:720px;height:1280px}
+.p-h .page{width:1280px;height:720px}
+@page{margin:0}
+.bg{position:absolute;inset:0;background-size:cover;background-position:center}
+.p-v .bg{background-image:url('../assets/img/bg_v.webp')}
+.p-h .bg{background-image:url('../assets/img/bg_h.webp')}
+.shape{position:absolute}
+.shape svg{width:100%;height:100%;overflow:visible}
+
+/* header */
+.hdr{position:absolute;left:0;right:0;top:0}
+.logos{position:absolute;display:flex;align-items:center;justify-content:space-between;direction:rtl}
+.logos img{display:block}
+.logos .sep{width:2px;background:rgba(255,255,255,.55);border-radius:1px}
+.title{position:absolute;left:0;right:0;text-align:center;font-weight:700;line-height:1.2;text-shadow:0 3px 18px rgba(0,30,60,.25)}
+.sub{position:absolute;left:0;right:0;text-align:center;font-weight:500;color:rgba(255,255,255,.92)}
+.sub b{color:#fff;font-weight:700}
+.sub i{font-style:normal;color:#FFC08A;margin:0 .5em}
+
+/* map */
+.mapwrap{position:absolute}
+.mapwrap .glow{position:absolute;inset:-6% -2% -2%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.28),rgba(255,255,255,0) 75%)}
+.mapwrap img.map{position:absolute;inset:0;width:100%;height:100%}
+.pin{position:absolute;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;border:solid #fff;transform:translate(-50%,-50%);
+  box-shadow:0 3px 8px rgba(0,30,60,.35)}
+.pin span{display:block;line-height:1;transform:translateY(-.02em)}
+.lbl{position:absolute;background:#fff;border:solid;border-radius:999px;font-weight:700;white-space:nowrap;transform:translateY(-50%);box-shadow:0 3px 8px rgba(0,30,60,.22)}
+.c-g{--c:var(--green)} .c-b{--c:var(--blue)} .c-o{--c:var(--orange)}
+.pin{background:var(--c)} .lbl{border-color:var(--c);color:var(--c)}
+
+/* phases (portrait: stacked timeline) */
+.steps{position:absolute}
+.phase{display:flex;align-items:center;gap:10px;margin:0 0 9px}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:6px 16px 7px;border-radius:999px;background:var(--c);color:#fff;font-weight:700;border:2px solid rgba(255,255,255,.9);box-shadow:0 4px 12px rgba(0,30,60,.22)}
+.card{position:relative;display:flex;align-items:center;gap:14px;background:#fff;border-radius:16px;color:var(--navy);box-shadow:0 6px 18px rgba(0,30,60,.16)}
+.card .n{flex:none;border-radius:50%;display:grid;place-items:center;background:var(--c);color:#fff;font-weight:700;border:3px solid #fff;box-shadow:0 0 0 2px var(--c)}
+.card .n span{display:block;line-height:1;transform:translateY(.02em)}
+.card h3{font-weight:700;color:var(--c);line-height:1.25}
+.card p{font-weight:400;color:var(--ink2);line-height:1.45}
+.p-v .steps{left:34px;right:34px;top:448px}
+.p-v .card{padding:8px 14px 8px 18px;margin-bottom:9px;min-height:62px}
+.p-v .card .n{width:40px;height:40px;font-size:18px}
+.p-v .card h3{font-size:17.5px}
+.p-v .card p{font-size:13.4px}
+.p-v .chip{font-size:14.5px}
+.p-v .phase{margin-top:2px}
+.p-v .rail{position:absolute;right:21px;width:0;border-right:2.5px dashed rgba(255,255,255,.75)}
+
+/* phases (landscape: three columns) */
+.p-h .cols{position:absolute;left:40px;right:40px;top:484px;height:188px;display:grid;grid-template-columns:1fr 1.9fr 1fr;gap:16px;direction:rtl}
+.col{position:relative;background:#fff;border-radius:16px;color:var(--navy);padding:14px 18px 10px;box-shadow:0 6px 18px rgba(0,30,60,.16);overflow:hidden}
+.col::before{content:"";position:absolute;left:0;right:0;top:0;height:6px;background:var(--c)}
+.col h3{display:flex;align-items:center;gap:8px;font-weight:700;font-size:18px;color:var(--c);margin:2px 0 6px}
+.col h3::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--c)}
+.col li{list-style:none;display:flex;gap:8px;align-items:baseline;font-size:13.2px;line-height:1.5;color:var(--navy);margin-bottom:4px}
+.col li b{flex:none;display:inline-grid;place-items:center;width:19px;height:19px;border-radius:50%;background:var(--c);color:#fff;font-size:11px;font-weight:700;transform:translateY(3px)}
+.col li em{font-style:normal;font-weight:700;color:var(--navy);margin-left:3px}
+
+/* footer */
+.ftr{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;gap:22px;background:rgba(0,56,92,.92);font-weight:700}
+.ftr .tg{color:#FFC08A}
+.ftr .dot{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.6)}
+.p-v .ftr{height:62px;font-size:17px}
+.p-h .ftr{height:34px;font-size:14px}
+</style>
+</head>
+<body>
+<div class="page"><div class="bg"></div></div>
+<script>
+(() => {
+const O = new URLSearchParams(location.search).get('o') === 'h' ? 'h' : 'v';
+document.body.className = 'p-' + O;
+const V = O === 'v';
+const page = document.querySelector('.page');
+const add = (html, parent = page) => { const t = document.createElement('template'); t.innerHTML = html.trim(); const e = t.content.firstElementChild; parent.appendChild(e); return e; };
+
+// ---------------- content (unchanged from the original map)
+const STEPS = [
+  { n: 1, t: 'الاستكشاف', d: 'تعرّف على اللقاء، وخطّط لزيارتك واختر الدورات الأقرب لهدفك.', c: 'c-g', ph: 0, u: .0928, v: .1350, side: 'r' },
+  { n: 2, t: 'التسجيل', d: 'سجّل في جدارات وأكمل ملفك، واحتفظ برمز دخولك على جوالك. ولا تحتاج سيرة ذاتية ورقية.', c: 'c-g', ph: 0, u: .0928, v: .2555, side: 'r' },
+  { n: 3, t: 'الوصول', d: 'اتبع اللوحات إلى مواقف الزوار، ثم إلى المدخل الرئيسي.', c: 'c-b', ph: 1, u: .4864, v: .7532, side: 'l' },
+  { n: 4, t: 'الدخول', d: 'امسح رمزك عند البوابة، وفريقنا في استقبالك.', c: 'c-b', ph: 1, u: .4864, v: .5904, side: 'l' },
+  { n: 5, t: 'الإرشاد المهني', d: 'محطتك الأولى: مرشد مهني يساعدك تكتشف الفرص والأجنحة الأنسب لك.', c: 'c-b', ph: 1, u: .4552, v: .4393, side: 'l' },
+  { n: 6, t: 'المعرض', d: 'قابل المنشآت المشاركة، وقدّم على الفرص المناسبة لك.', c: 'c-b', ph: 1, u: .4864, v: .2089, side: 'l' },
+  { n: 7, t: 'الدورات والمسرح', d: 'على الممر الرئيسي: احضر دوراتك، واستمتع بجلسات المسرح.', c: 'c-b', ph: 1, u: .6781, v: .4460, side: 'r' },
+  { n: 8, t: 'خطوتك التالية', d: 'عند المخرج شاركنا رأيك، ثم تابع طلباتك وأكمل ملفك في جدارات.', c: 'c-o', ph: 2, u: .7631, v: .6554, side: 'r' },
+];
+const PHASES = [{ t: 'قبل اللقاء', c: 'c-g' }, { t: 'يوم اللقاء', c: 'c-b' }, { t: 'بعد اللقاء', c: 'c-o' }];
+
+// ---------------- brand shapes (from the campaign key visual)
+const SHAPE = {
+  cross: c => `<svg viewBox="0 0 100 100"><path d="M34 4H66V34H96V66H66V96H34V66H4V34H34Z" fill="none" stroke="${c}" stroke-width="6" stroke-linejoin="round"/></svg>`,
+  tri: c => `<svg viewBox="0 0 100 100"><path d="M50 10L92 84H8Z" fill="none" stroke="${c}" stroke-width="7" stroke-linejoin="round"/></svg>`,
+  trif: c => `<svg viewBox="0 0 100 100"><path d="M50 10L92 84H8Z" fill="${c}"/></svg>`,
+};
+(V ? [[44, 196, 26, 'cross', '#ffffff', 0], [676, 200, 22, 'tri', '#7FE0B4', 18], [22, 434, 20, 'trif', '#DC7B2C', -12], [698, 432, 22, 'cross', '#7FE0B4', 0]]
+   : [[205, 122, 22, 'cross', '#ffffff', 0], [1078, 124, 20, 'tri', '#7FE0B4', 16], [62, 452, 20, 'trif', '#DC7B2C', -10], [1222, 448, 24, 'cross', '#7FE0B4', 0]])
+  .forEach(([x, y, s, k, c, r]) => { const e = add(`<div class="shape">${SHAPE[k](c)}</div>`);
+    Object.assign(e.style, { left: x - s / 2 + 'px', top: y - s / 2 + 'px', width: s + 'px', height: s + 'px', transform: `rotate(${r}deg)`, filter: `drop-shadow(0 0 4px ${c})`, opacity: .85 }); });
+
+// ---------------- header
+const hdr = add(`<div class="hdr"></div>`);
+const L = V ? { logos: [36, 28, 648, 58], ev: 56, hr: 50, title: [94, 42], sub: [148, 16] }
+            : { logos: [40, 26, 1200, 56], ev: 54, hr: 48, title: [22, 44], sub: [80, 17] };
+const lg = add(`<div class="logos"><img src="../assets/img/logo_event_dark.png"><img src="assets/logo_hrdf_white.png"></div>`, hdr);
+Object.assign(lg.style, { right: L.logos[0] + 'px', top: L.logos[1] + 'px', width: L.logos[2] + 'px', height: L.logos[3] + 'px' });
+lg.children[0].style.height = L.ev + 'px'; lg.children[1].style.height = L.hr + 'px';
+const title = add(`<div class="title">رحلتك في لقاءات القصيم</div>`, hdr);
+title.style.top = L.title[0] + 'px'; title.style.fontSize = L.title[1] + 'px';
+const sub = add(`<div class="sub">من <b>20</b> إلى <b>23</b> ديسمبر <b>2026</b><i>•</i>مركز الملك خالد الحضاري ببريدة${V ? '' : '<i>•</i><b>8</b> محطات بمسار واحد'}</div>`, hdr);
+sub.style.top = L.sub[0] + 'px'; sub.style.fontSize = L.sub[1] + 'px';
+if (!V) { title.style.padding = sub.style.padding = '0 260px'; }
+
+// ---------------- map with brand pins + labels (positions taken from the original file)
+const M = V ? { x: 10, y: 196, w: 700, pin: 28, pf: 15, lf: 12.5, lp: '3px 11px 4px', bw: 2.5, lb: 1.6, gap: 5 }
+            : { x: 110, y: 116, w: 1060, pin: 38, pf: 19, lf: 16.5, lp: '4px 14px 6px', bw: 3, lb: 2, gap: 7 };
+M.h = M.w * 1012 / 3020;
+const mw = add(`<div class="mapwrap"><div class="glow"></div><img class="map" src="assets/map.png"></div>`);
+Object.assign(mw.style, { left: M.x + 'px', top: M.y + 'px', width: M.w + 'px', height: M.h + 'px' });
+STEPS.forEach(s => {
+  const x = s.u * M.w, y = s.v * M.h;
+  const p = add(`<div class="pin ${s.c}"><span>${s.n}</span></div>`, mw);
+  Object.assign(p.style, { left: x + 'px', top: y + 'px', width: M.pin + 'px', height: M.pin + 'px', fontSize: M.pf + 'px', borderWidth: M.bw + 'px' });
+  const l = add(`<div class="lbl ${s.c}">${s.t}</div>`, mw);
+  Object.assign(l.style, { top: y + 'px', fontSize: M.lf + 'px', padding: M.lp, borderWidth: M.lb + 'px' });
+  if (s.side === 'r') l.style.left = (x + M.pin / 2 + M.gap) + 'px'; else l.style.right = (M.w - x + M.pin / 2 + M.gap) + 'px';
+});
+
+// ---------------- steps
+if (V) {
+  const box = add(`<div class="steps"></div>`);
+  PHASES.forEach((ph, i) => {
+    add(`<div class="phase"><span class="chip ${ph.c}">${ph.t}</span></div>`, box);
+    STEPS.filter(s => s.ph === i).forEach(s => add(`<div class="card ${s.c}"><div class="n"><span>${s.n}</span></div><div><h3>${s.t}</h3><p>${s.d}</p></div></div>`, box));
+  });
+} else {
+  const cols = add(`<div class="cols"></div>`);
+  PHASES.forEach((ph, i) => {
+    add(`<div class="col ${ph.c}"><h3>${ph.t}</h3><ul>${STEPS.filter(s => s.ph === i).map(s => `<li><b>${s.n}</b><span>${s.d}</span></li>`).join('')}</ul></div>`, cols);
+  });
+}
+
+// ---------------- footer (original wording)
+add(`<div class="ftr"><span class="tg">لقاء يختصر خطوات..</span><span class="dot"></span><span>صندوق تنمية الموارد البشرية</span></div>`);
+
+window.journeyReady = (async () => {
+  await document.fonts.load('700 20px "SST Arabic"'); await document.fonts.load('500 20px "SST Arabic"'); await document.fonts.load('400 20px "SST Arabic"');
+  await document.fonts.ready;
+  await Promise.all([...document.images].map(im => im.complete ? 0 : new Promise(r => { im.onload = im.onerror = r; })));
+  return true;
+})();
+})();
+</script>
+</body>
+</html>

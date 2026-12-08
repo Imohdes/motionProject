@@ -1,3 +1,4 @@
 node_modules/
 out/tmp_*/
 out/stills/
+out/journey_map_*.png
