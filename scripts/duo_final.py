@@ -46,11 +46,31 @@ class Person:
         self.N = len(self.F); self.rdir = rdir
         gr = cv2.imread(ground).astype(np.float32)
         self.R = np.clip(gr / np.maximum(BG0, 1.0), 0, 1.6)            # floor / shadow / reflection as a transfer ratio
-        self.lines = [line_layer(l1, 150, 1330), line_layer(l2, 78, 1480)]
+        bigs = l1.split("|")
+        size = 150
+        for t_ in bigs:                                  # one common size for all big lines (fits the longest)
+            while size > 40 and ImageFont.truetype(FD + "SST-Arabic-Bold.ttf", size).getlength(t_, direction="rtl", language="ar") > 940: size -= 2
+        ys_ = [1330 - 158 * (len(bigs) - 1 - i) for i in range(len(bigs))]
+        self.lines = [line_layer(t_, size, y_) for t_, y_ in zip(bigs, ys_)] + [line_layer(l2, 78, 1480)]
+        self.starts = [0.7 + 0.6 * i for i in range(len(self.lines))]
     def layer(self, i, bg):
         i = int(np.clip(i, 0, self.N - 1))
         a = cv2.imread(f"{self.rdir}/a_{i:04d}.png", 0).astype(np.float32) / 255
         a = np.maximum(a, self.feet)
+        rows = np.where(a.max(1) > 0.5)[0]
+        if len(rows):
+            top = rows.min(); lim = top + 520
+            bn = (a > 0.4).astype(np.uint8)
+            cl = cv2.morphologyEx(bn, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (31, 31)))
+            ff = cl.copy(); h_, w_ = ff.shape; m_ = np.zeros((h_ + 2, w_ + 2), np.uint8)
+            cv2.floodFill(ff, m_, (0, 0), 2); filled = ((ff != 2)).astype(np.float32)
+            reg = np.clip((lim - np.arange(h_, dtype=np.float32)) / 60, 0, 1)[:, None]
+            hc = np.where((a[top:top + 150] > 0.5).any(0))[0]               # head columns -> keep fill near the headwear
+            if len(hc):
+                xs_ = np.arange(w_, dtype=np.float32)[None, :]
+                colm = np.clip(np.minimum(xs_ - (hc.min() - 120), (hc.max() + 120) - xs_) / 30, 0, 1)
+                reg = reg * colm
+            a = np.maximum(a, cv2.GaussianBlur(filled, (0, 0), 1.2) * reg)
         fg = cv2.imread(f"{self.rdir}/f_{i:04d}.png").astype(np.float32)
         f = self.F[i].astype(np.float32)
         w = np.clip((a - 0.85) / 0.14, 0, 1)[..., None]
@@ -58,7 +78,7 @@ class Person:
         return person * a[..., None] + bg * self.R * (1 - a[..., None])
     def text(self, t):
         A = np.zeros((H, W), np.float32)
-        for (a, x0, x1), s in zip(self.lines, (0.7, 1.45)):
+        for (a, x0, x1), s in zip(self.lines, self.starts):
             u = (t - s) / 0.9
             if u <= 0: continue
             u = 1 - (1 - min(1.0, u)) ** 2
