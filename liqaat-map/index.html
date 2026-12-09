@@ -863,10 +863,11 @@ window.LIQAAT_DATA = {
   ];
   let seed = 2026;
   const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
-  Object.values(window.LIQAAT_DATA.regions).forEach((r) => {
-    const pool = PHOTOS.slice();
-    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
-    r.venues = pool.slice(0, 4);
+  const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const BAHA = PHOTOS.slice(0, 3);   // صور يظهر فيها «لقاءات الباحة» – للباحة فقط
+  const GENERAL = PHOTOS.slice(3);   // صور عامة – لبقية المناطق
+  Object.entries(window.LIQAAT_DATA.regions).forEach(([id, r]) => {
+    r.venues = id === "bahah" ? shuffle(BAHA).concat(shuffle(GENERAL).slice(0, 1)) : shuffle(GENERAL);
   });
 })();
 
