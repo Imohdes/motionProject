@@ -116,6 +116,8 @@ class Person:
             if len(hc):
                 xs_ = np.arange(w_, dtype=np.float32)[None, :]
                 reg = reg * np.clip(np.minimum(xs_ - (hc.min() - 120), (hc.max() + 120) - xs_) / 30, 0, 1)
+            nf = f"{self.rdir}/n_{i:04d}.png"                # optional: no hole fill on a moving arm/hand
+            if os.path.exists(nf): reg = reg * (1 - cv2.imread(nf, 0).astype(np.float32) / 255)
             a = np.maximum(a, cv2.GaussianBlur(filled, (0, 0), 1.2) * reg)
         fg = cv2.imread(f"{self.rdir}/f_{i:04d}.png").astype(np.float32)
         f = self.F[i].astype(np.float32)
