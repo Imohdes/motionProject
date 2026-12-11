@@ -27,6 +27,11 @@ def smile_delta(amount):
     d[0, 7, 1] += amount * -0.0035
     return d
 DELTA = smile_delta(AMT)
+# SKIP="a-b,c-d": no smile on those frames (e.g. a hand in front of the face), 4-frame fades around them
+SKIP = [tuple(int(v) for v in r.split("-")) for r in os.environ.get("SKIP", "").split(",") if r]
+def weight(k):
+    d = min([0 if a <= k <= b else min(abs(k - a), abs(k - b)) for a, b in SKIP] or [99])
+    return float(np.clip(d / 4.0, 0, 1))
 
 track = json.load(open(trk))["frames"]
 cap = cv2.VideoCapture(vid); fps = cap.get(cv2.CAP_PROP_FPS); frames = []
@@ -60,11 +65,12 @@ def face_mask(p):
 
 def process(k):
     f = frames[k]; lm = LMs[k]
+    if weight(k) == 0: return f.copy()
     c, M = crop(f, lm)
     feat = L.features(c); m = L.motion(c)
     R = L.rot(m["pitch"], m["yaw"], m["roll"])
     x_s = L.keypoints(m["kp"], R, m["exp"], m["scale"], m["t"])
-    x_d = L.keypoints(m["kp"], R, m["exp"] + DELTA, m["scale"], m["t"])
+    x_d = L.keypoints(m["kp"], R, m["exp"] + DELTA * weight(k), m["scale"], m["t"])
     g = L.generate(feat, x_s, x_d)
     g0 = L.generate(feat, x_s, x_s)                          # same frame, no edit: cancels generator colour/blur bias
     diff = g - g0
