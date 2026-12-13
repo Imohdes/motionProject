@@ -24,7 +24,7 @@ const TMP = `${OUT}/tmp_${COMPNAME}_${fmt}`;
 mkdirSync(TMP, { recursive: true });
 
 const { srv, url } = await serve();
-const pageUrl = COMPNAME === 'tracks' ? `${url}/src/tracks.html?x=1` : `${url}/src/index.html?fmt=${fmt}${URLP ? '&url=' + encodeURIComponent(URLP) : ''}${DOMAIN ? '&domain=' + encodeURIComponent(DOMAIN) : ''}`;
+const pageUrl = COMPNAME !== 'register' ? `${url}/src/${COMPNAME}.html?x=1${opt('time', '') ? '&time=' + encodeURIComponent(opt('time', '')) : ''}` : `${url}/src/index.html?fmt=${fmt}${URLP ? '&url=' + encodeURIComponent(URLP) : ''}${DOMAIN ? '&domain=' + encodeURIComponent(DOMAIN) : ''}`;
 const browser = await chromium.launch({ args: ['--force-color-profile=srgb'] });
 
 async function openPage() {

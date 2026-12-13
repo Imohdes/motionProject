@@ -11,7 +11,7 @@ const W = fmt === 'h' ? 1920 : 1080, H = fmt === 'h' ? 1080 : 1920;
 const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
 page.on('console', m => console.log('[page]', m.text()));
 page.on('pageerror', e => console.log('[pageerror]', e.message));
-await page.goto(fmt === 'tracks' ? `${url}/src/tracks.html` : `${url}/src/index.html?fmt=${fmt}`);
+await page.goto(fmt !== 'v' && fmt !== 'h' ? `${url}/src/${fmt}.html` : `${url}/src/index.html?fmt=${fmt}`);
 await page.evaluate(() => window.compReady);
 for (const t of ts) {
   await page.evaluate(t => window.renderTime(t), +t);
