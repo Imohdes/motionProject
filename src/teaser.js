@@ -2,8 +2,9 @@
  *  0–5   لقاء يصنع الفرق            (photo opening)
  *  5–8   وجهتنا القصيم              (line-art Qassim landmarks)
  *  8–14  معرفة • تواصل • تطور مهني   (three line icons, one per VO phrase)
- * 14–20  date • time • place         (replaces «لقاءات القصيم 2026»)
- * 20–23  خطوات تبدأ بلقاء + HRDF logo
+ * 14–20  date • time • place boxes   (from the supplied overlay, replaces «لقاءات القصيم 2026»)
+ * 20–25  key visual «خطوات تبدأ بلقاء» → register QR
+ * Logos (top) and partner logos + social handle (bottom) come from the supplied overlay.
  * URL param: time=<text> adds the opening-hours row.
  */
 (() => {
@@ -13,7 +14,7 @@ const FPS = 30, W = 1080, H = 1920;
 const IMG = '../assets/img/';
 const TIME = Q.get('time') || '';
 
-const S2 = 5, S3 = 8, S4 = 14, S5 = 20, DUR = 23;
+const S2 = 5, S3 = 8, S4 = 14, S5 = 20, QR_T = 21.7, DUR = 25;
 const S3_ITEMS = [8.3, 10.3, 12.3];
 
 // ------------------------------------------------------------------ utils
@@ -65,6 +66,7 @@ const la = add(root, `<svg id="lineart" viewBox="0 0 1080 460"></svg>`);
   la.innerHTML = paths.map(d => `<path d="${d}" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>`).join('');
 }
 const laPaths = $$('path', la);
+la.style.bottom = '178px';   // keep the drawing above the partner logos / social row
 
 // photo opening
 const photoWrap = add(root, `<div style="position:absolute;inset:0"><div id="photo"></div><div id="photoshade"></div></div>`);
@@ -106,24 +108,29 @@ const pillars = PILLARS.map(([icon, label], i) => {
   return { box, lb, dot, a: S3_ITEMS[i] };
 });
 
-// 14–20  date • time • place (replaces the event-name text)
-const rowsData = [['calendar-days', '20 – 23 ديسمبر 2026', 'أربعة أيام']];
-if (TIME) rowsData.push(['clock-4', TIME, '']);
-rowsData.push(['map-pin', 'مركز الملك خالد الحضاري', 'بريدة']);
-const gapY = 175, y0 = 960 - (rowsData.length - 1) * gapY / 2;
-const rows = rowsData.map(([icon, a, b], i) => {
-  const r = add(root, `<div class="irow a" style="width:680px"><div class="ibox">${ic(icon)}</div><div class="tx" style="font-size:46px">${a}${b ? `<small>${b}</small>` : ''}</div></div>`);
-  place(r, 540, y0 + i * gapY); return r;
-});
+// 14–20  date • time • place — glass boxes from the supplied overlay (assets/src/teaser_overlay.ai)
+const TZ = IMG + 'teaser/';
+const boxes = [['box_date', 816, 1044], ['box_time', 541, 1044], ['box_place', 264, 1044]].map(([n, x, y]) => {
+  const e = add(root, `<img class="a" src="${TZ}${n}.png" style="width:272.5px">`); place(e, x, y); return e; });
 
-// 20–23  خطوات تبدأ بلقاء + HRDF logo
-const tagline = add(root, `<img id="tagline" class="a" src="${IMG}tagline.png" style="width:660px">`); place(tagline, 540, 800);
-const hrdf = add(root, `<img class="a" src="${IMG}logo_hrdf_white.png" style="width:400px">`); place(hrdf, 540, 1150);
+// 20–25  key visual (split into layers, see scripts/prep_endcard.py) → QR to register
+const F = 1080 / 1125;
+const hero = add(root, `<img class="a" src="${IMG}end_hero.png" style="width:${1102 * F}px">`);
+const tagline = add(root, `<img class="a" src="${IMG}end_tagline.png" style="width:${739 * F}px">`);
+const HERO0 = { x: 540 + (551 - 562.5) * F, y: (814 + 1760) / 2 * F }, TAG0 = { x: 540 + (561.5 - 562.5) * F, y: (361 + 740) / 2 * F };
+place(hero, HERO0.x, HERO0.y); place(tagline, TAG0.x, TAG0.y);
+const qr = add(root, `<img class="a" src="${TZ}qr.png" style="width:430px">`); place(qr, 540, 925);
+
+// persistent brand frame from the overlay: event logo (top) + partner logos and social handle (bottom)
+const topLogo = add(root, `<img class="a" src="${TZ}logo.png" style="width:250px">`); place(topLogo, 925, 97.5);
+const botLogos = add(root, `<img class="a" src="${TZ}logos_bottom.png" style="width:400px">`); place(botLogos, 850, 1820);
+const social = add(root, `<img class="a" src="${TZ}social.png" style="width:240px">`); place(social, 150, 1857.5);
 
 // ================================================================== RENDER
 function render(t) {
   bgEl.style.transform = `scale(${(1.03 + 0.02 * Math.sin(t * 0.2)).toFixed(4)}) translate(${(Math.sin(t * 0.15) * 10).toFixed(1)}px,${(Math.cos(t * 0.12) * 12).toFixed(1)}px)`;
   laPaths.forEach((p, i) => { const a = S2 + 0.1 + (i / laPaths.length) * 1.3; p.style.strokeDashoffset = (1 - E.io3(P(t, a, a + 0.7))).toFixed(4); });
+  la.style.opacity = (1 - E.io3(P(t, S5 - 0.2, S5 + 0.5))).toFixed(3);
 
   // photo: slow push-in, then a quicker zoom toward the faces before the cut (as in the reference)
   { const k = P(t, 0, S2), zoom = E.io3(P(t, 3.6, S2)), out = E.io3(P(t, S2 - 0.35, S2 + 0.3));
@@ -144,22 +151,26 @@ function render(t) {
     if (p.dot) { const dv = P(t, pillars[i + 1].a - 0.1, pillars[i + 1].a + 0.2); T(p.dot, { o: E.o3(dv) * (1 - u), s: lerp(0.2, 1, E.back(dv)) }); }
   });
 
-  // date • time • place
-  rows.forEach((r, i) => { const a = S4 + 0.2 + i * 0.4, v = io(t, a, S5 - 0.05, 0.5);
-    T(r, { o: v.o, x: (1 - v.i) * 70, y: -30 * v.u });
-    r.querySelector('.ibox').style.transform = `scale(${lerp(0.5, 1, E.back(P(t, a, a + 0.45))).toFixed(3)})`; });
+  // date • time • place (right to left)
+  boxes.forEach((e, i) => { const a = S4 + 0.25 + i * 0.4, v = io(t, a, S5 - 0.05, 0.5), p = P(t, a, a + 0.5);
+    T(e, { o: v.o, s: lerp(0.6, 1, E.back(p)), y: (1 - v.i) * 40 - 30 * v.u, b: (1 - v.i) * 6 }); });
 
-  // tagline + HRDF logo
-  { const k = E.o3(P(t, S5 + 0.1, S5 + 0.9)); T(tagline, { o: k, y: (1 - k) * 30, s: lerp(1.08, 1, k) * (1 + 0.004 * Math.max(0, t - S5)), b: (1 - k) * 12 }); }
-  { const k = E.o3(P(t, S5 + 0.7, S5 + 1.3)); T(hrdf, { o: k, y: (1 - k) * 30 }); }
+  // key visual in, then it opens up to make room for the QR
+  { const q = E.io3(P(t, QR_T, QR_T + 0.7));
+    const hk = E.o3(P(t, S5 + 0.05, S5 + 1.1)); T(hero, { o: hk, x: 0, y: (1 - hk) * 90 + q * 225, s: lerp(1.06, 1, hk) * lerp(1, 0.70, q) });
+    const tk = E.o3(P(t, S5 + 0.35, S5 + 1.15)); T(tagline, { o: tk, y: (1 - tk) * 34 - q * 160, s: lerp(1.06, 1, tk) * lerp(1, 0.74, q), b: (1 - tk) * 12 });
+    const qp = P(t, QR_T + 0.35, QR_T + 0.9); T(qr, { o: E.o3(Math.min(1, qp * 2)), s: lerp(0.6, 1, E.back(qp)) * (1 + 0.012 * Math.max(0, Math.sin((t - QR_T - 1) * 3.2))) }); }
+  // brand frame (from the overlay) stays on once the photo opening is over
+  { const k = E.o3(P(t, S2 + 0.2, S2 + 0.9)); T(topLogo, { o: k, y: (1 - k) * -20 }); T(botLogos, { o: k, y: (1 - k) * 20 }); T(social, { o: k, y: (1 - k) * 20 }); }
 }
 
 function buildCues() {
   cue(0.3, 'whoosh', 0.7); cue(0.7, 'whoosh', 0.9);
   cue(S2 - 0.35, 'swoosh', 0.8); cue(S2 + 0.15, 'drop', 0.9); cue(S2 + 0.6, 'whoosh', 0.9);
   pillars.forEach(p => { cue(p.a, 'pop', 0.8); cue(p.a + 0.2, 'whoosh', 0.5); });
-  cue(S4 - 0.05, 'whoosh', 0.9); rows.forEach((_, i) => cue(S4 + 0.2 + i * 0.4, 'pop', 0.7));
-  cue(S5 - 1.0, 'riser', 0.5); cue(S5, 'impact', 0.45); cue(S5 + 0.7, 'sparkle', 0.7);
+  cue(S4 - 0.05, 'whoosh', 0.9); boxes.forEach((_, i) => cue(S4 + 0.25 + i * 0.4, 'pop', 0.75));
+  cue(S5 - 1.0, 'riser', 0.5); cue(S5, 'impact', 0.45); cue(S5 + 0.5, 'whoosh', 0.6);
+  cue(QR_T, 'swoosh', 0.6); cue(QR_T + 0.4, 'success', 0.8);
 }
 
 window.COMP = { W, H, FPS, DUR, FMT: 'v', frames: Math.round(DUR * FPS), CUES, MARKS: { steps: [1.0, 5.0, 8.0, 11.0, 14.0], sum: 17.0, end: S5, dur: DUR } };
