@@ -7,11 +7,11 @@ const [fmt = 'v', out = 'out/stills', ...ts] = process.argv.slice(2);
 mkdirSync(out, { recursive: true });
 const { srv, url } = await serve();
 const browser = await chromium.launch();
-const W = fmt === 'v' ? 1080 : 1920, H = fmt === 'v' ? 1920 : 1080;
+const W = fmt === 'h' ? 1920 : 1080, H = fmt === 'h' ? 1080 : 1920;
 const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
 page.on('console', m => console.log('[page]', m.text()));
 page.on('pageerror', e => console.log('[pageerror]', e.message));
-await page.goto(`${url}/src/index.html?fmt=${fmt}`);
+await page.goto(fmt === 'tracks' ? `${url}/src/tracks.html` : `${url}/src/index.html?fmt=${fmt}`);
 await page.evaluate(() => window.compReady);
 for (const t of ts) {
   await page.evaluate(t => window.renderTime(t), +t);

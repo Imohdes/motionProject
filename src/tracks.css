@@ -1,0 +1,60 @@
+@font-face{font-family:'SST Arabic';src:url('../assets/fonts/SSTArabic-Roman.ttf') format('truetype');font-weight:400}
+@font-face{font-family:'SST Arabic';src:url('../assets/fonts/SSTArabic-Medium.ttf') format('truetype');font-weight:500}
+@font-face{font-family:'SST Arabic';src:url('../assets/fonts/SSTArabic-Bold.ttf') format('truetype');font-weight:700}
+:root{--blue:#005688;--green:#01AA6B;--orange:#DC7B2C;--mint:#8FF0C8;--line:rgba(255,255,255,.9)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#00365A;overflow:hidden}
+body{font-family:'SST Arabic',sans-serif;color:#fff;-webkit-font-smoothing:antialiased}
+#root{position:relative;overflow:hidden;width:1080px;height:1920px;background:#00365A}
+.a{position:absolute;left:0;top:0;will-change:transform,opacity}
+.ic{display:block}
+.ic svg{width:100%;height:100%}
+
+/* backgrounds */
+#bg{position:absolute;inset:-40px;background:url('../assets/img/bg_v.webp') center/cover}
+#bgshade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,40,72,.45) 0%,rgba(0,40,72,.12) 40%,rgba(0,40,72,.10) 70%,rgba(0,30,56,.45) 100%)}
+#photo{position:absolute;left:50%;top:50%;width:1350px;height:2400px;margin:-1200px 0 0 -675px;background:url('../assets/img/people_v.jpg') center/cover}
+#photoshade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,52,92,.86) 0%,rgba(0,52,92,.62) 26%,rgba(0,52,92,.18) 44%,rgba(0,52,92,0) 56%,rgba(0,30,56,.35) 100%)}
+#lineart{position:absolute;left:0;bottom:0;width:1080px;height:460px}
+#lineart path,#lineart circle,#lineart ellipse{fill:none;stroke:rgba(255,255,255,.42);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+
+/* kinetic text */
+.kt{position:absolute;left:172px;right:172px;text-align:center;font-weight:700;line-height:1.25}
+.kt .w{display:inline-block;margin:0 .04em}
+.kt.big{font-size:96px}
+.kt.mid{font-size:66px}
+.kt.small{font-size:44px;font-weight:500}
+.kt .hl{color:var(--mint)}
+.kt .or{color:#FFC08A}
+
+/* line icon box */
+.ibox{width:110px;height:110px;border:3px solid var(--line);border-radius:24px;display:grid;place-items:center;color:#fff}
+.ibox .ic{width:54px;height:54px}
+.ibox .ic svg{stroke-width:1.6}
+.ibox.sm{width:84px;height:84px;border-radius:20px;border-width:2.5px}
+.ibox.sm .ic{width:42px;height:42px}
+
+/* info rows */
+.irow{display:flex;align-items:center;gap:22px;direction:rtl}
+.irow .ibox{flex:none}
+.irow .tx{font-size:40px;font-weight:700;line-height:1.25}
+.irow .tx small{display:block;font-size:28px;font-weight:500;color:#DCEFF6}
+
+/* tracks timeline (after the campaign poster) */
+#tline{position:absolute;left:539px;width:3px;background:rgba(255,255,255,.85);border-radius:2px;transform-origin:top center}
+.tdot{width:22px;height:22px;border-radius:6px;background:#fff;border:4px solid rgba(255,255,255,.35);background-clip:padding-box}
+.tnum{font-weight:700;font-size:96px;line-height:1;direction:ltr;color:transparent;
+  background:linear-gradient(180deg,#FFFFFF 0%,#D6FBEA 50%,rgba(143,240,200,.35) 100%);-webkit-background-clip:text;background-clip:text}
+.tname{display:flex;align-items:center;gap:16px;width:330px}
+.tname .nm{font-size:36px;font-weight:700;line-height:1.25}
+.tname.r{direction:rtl}
+.tname.l{direction:rtl;justify-content:flex-start}
+
+/* CTA */
+#frame{position:absolute;left:0;top:0;width:1080px;height:1920px}
+#frame rect{fill:none;stroke:rgba(255,255,255,.9);stroke-width:3}
+#cta{width:600px;height:112px;border-radius:26px;background:var(--green);color:#fff;display:grid;place-items:center;font-size:58px;font-weight:700;border:2px solid rgba(255,255,255,.4);box-shadow:0 18px 40px rgba(0,40,30,.28)}
+#ctasub{font-size:32px;font-weight:500;color:#EAF6FA;white-space:nowrap}
+#tagline{width:600px}
+.chip{display:inline-flex;align-items:center;gap:12px;padding:12px 26px;border-radius:999px;border:2.5px solid rgba(255,255,255,.85);font-size:34px;font-weight:700}
+.chip .ic{width:34px;height:34px}

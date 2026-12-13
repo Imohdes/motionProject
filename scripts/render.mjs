@@ -10,18 +10,21 @@ import { serve } from './serve.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
 const args = process.argv.slice(2);
-const fmt = args.find(a => a === 'v' || a === 'h') || 'v';
 const opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; };
+const opt0 = opt;
+const fmt = args.find(a => a === 'v' || a === 'h') || 'v';
+const COMPNAME = opt0('comp', 'register');
+
 const WORKERS = +opt('workers', 3);
 const URLP = opt('url', '');
 const DOMAIN = opt('domain', '');
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const OUT = `${ROOT}out`;
-const TMP = `${OUT}/tmp_${fmt}`;
+const TMP = `${OUT}/tmp_${COMPNAME}_${fmt}`;
 mkdirSync(TMP, { recursive: true });
 
 const { srv, url } = await serve();
-const pageUrl = `${url}/src/index.html?fmt=${fmt}${URLP ? '&url=' + encodeURIComponent(URLP) : ''}${DOMAIN ? '&domain=' + encodeURIComponent(DOMAIN) : ''}`;
+const pageUrl = COMPNAME === 'tracks' ? `${url}/src/tracks.html?x=1` : `${url}/src/index.html?fmt=${fmt}${URLP ? '&url=' + encodeURIComponent(URLP) : ''}${DOMAIN ? '&domain=' + encodeURIComponent(DOMAIN) : ''}`;
 const browser = await chromium.launch({ args: ['--force-color-profile=srgb'] });
 
 async function openPage() {
@@ -67,7 +70,7 @@ await browser.close(); srv.close();
 
 writeFileSync(`${TMP}/list.txt`, segs.map(s => `file '${s}'`).join('\n'));
 execFileSync('python3', [`${ROOT}scripts/audio.py`, `${TMP}/cues.json`, `${TMP}/audio.wav`, String(COMP.DUR)], { stdio: 'inherit' });
-const name = fmt === 'v' ? 'qassim26_register_9x16.mp4' : 'qassim26_register_16x9.mp4';
+const name = `qassim26_${COMPNAME}_${fmt === 'v' ? '9x16' : '16x9'}.mp4`;
 execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', `${TMP}/list.txt`, '-i', `${TMP}/audio.wav`,
   '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', `${OUT}/${name}`], { stdio: 'inherit' });
 rmSync(TMP, { recursive: true, force: true });
