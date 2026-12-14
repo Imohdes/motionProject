@@ -54,9 +54,9 @@ const SHAPE = {
 };
 const shapes = [];
 { const r = rng(31);
-  [[95, 330, 78, 'cross', '#ffffff'], [990, 300, 56, 'tri', '#ffffff'], [60, 820, 46, 'trif', '#DC7B2C'], [1020, 760, 70, 'cross', '#01AA6B'],
+  [[95, 330, 78, 'cross', '#ffffff'], [1000, 430, 56, 'tri', '#ffffff'], [60, 820, 46, 'trif', '#DC7B2C'], [1020, 760, 70, 'cross', '#01AA6B'],
    [150, 1250, 52, 'tri', '#01AA6B'], [80, 1560, 60, 'cross', '#DC7B2C'], [1010, 1530, 50, 'tri', '#DC7B2C'],
-   [300, 230, 34, 'trif', '#01AA6B'], [770, 1640, 36, 'cross', '#ffffff'], [520, 1700, 30, 'trif', '#DC7B2C'], [720, 250, 30, 'tri', '#01AA6B']]
+   [300, 230, 34, 'trif', '#01AA6B'], [770, 1640, 36, 'cross', '#ffffff'], [520, 1700, 30, 'trif', '#DC7B2C'], [110, 1100, 30, 'tri', '#01AA6B']]
   .forEach(([x, y, sz, k, c], i) => { const e = add(root, `<div class="shape">${SHAPE[k](c)}</div>`);
     e.style.width = e.style.height = sz + 'px'; e.style.filter = `drop-shadow(0 0 6px ${c}) drop-shadow(0 0 16px ${c})`;
     place(e, x, y); shapes.push({ e, ph: r() * 6.28, sp: 0.5 + r() * 0.6, rs: (r() - 0.5) * 40, amp: 18 + r() * 22, dx: (r() - 0.5) * 40 }); }); }
@@ -114,13 +114,13 @@ const F = 1080 / 1125;
 const hero = add(root, `<img class="a" src="${TZ}hero_feather.png" style="width:${1102 * F}px">`);
 const tagline = add(root, `<img class="a" src="${IMG}end_tagline.png" style="width:${739 * F}px">`);
 place(hero, 540 + (551 - 562.5) * F, (814 + 1760) / 2 * F); place(tagline, 540 + (561.5 - 562.5) * F, (361 + 740) / 2 * F);
-const qr = add(root, `<div class="qrw"><div class="lbl">سجل الآن</div><div class="qcard"><img src="${TZ}qr_white.png"></div></div>`); place(qr, 540, 890);
+const qr = add(root, `<div class="qrw"><div class="lbl">سجل الآن</div><div class="qcard"><img src="${TZ}qr_white.png"></div></div>`); place(qr, 540, 930);
 const qcard = qr.querySelector('.qcard');
 
 // --- brand frame from the supplied overlay
-const topLogo = add(root, `<img class="a" src="${TZ}logo.png" style="width:250px">`); place(topLogo, 925, 97.5);
-const botLogos = add(root, `<img class="a" src="${TZ}logos_bottom.png" style="width:400px">`); place(botLogos, 850, 1820);
-const social = add(root, `<img class="a" src="${TZ}social.png" style="width:240px">`); place(social, 150, 1857.5);
+const topLogo = add(root, `<img class="a" src="${TZ}logo.png" style="width:230px">`); place(topLogo, 845, 215);
+const botLogos = add(root, `<img class="a" src="${TZ}logos_bottom.png" style="width:380px">`); place(botLogos, 775, 1740);
+const social = add(root, `<img class="a" src="${TZ}social.png" style="width:230px">`); place(social, 225, 1765);
 const flash = add(root, `<div id="flash"></div>`);
 
 // ================================================================== RENDER
@@ -190,8 +190,8 @@ function render(t) {
 
   // scene 5 — key visual in, then opens for the QR
   { const q = E.io3(P(t, QR_T, QR_T + 0.7)), vis = t > S5 - 0.05;
-    const hk = E.o3(P(t, S5 + 0.05, S5 + 1.1)); T(hero, { o: vis ? hk : 0, y: (1 - hk) * 120 + q * 225 + Math.sin(t * 1.1) * 6, s: lerp(1.1, 1, hk) * lerp(1, 0.70, q) * (1 + 0.01 * Math.sin(t * 0.9)) });
-    const tk = E.o3(P(t, S5 + 0.35, S5 + 1.15)); T(tagline, { o: vis ? tk : 0, y: (1 - tk) * 40 - q * 160, s: lerp(1.15, 1, tk) * lerp(1, 0.74, q), b: (1 - tk) * 14 });
+    const hk = E.o3(P(t, S5 + 0.05, S5 + 1.1)); T(hero, { o: vis ? hk : 0, y: (1 - hk) * 120 + q * 240 + Math.sin(t * 1.1) * 6, s: lerp(1.1, 1, hk) * lerp(1, 0.70, q) * (1 + 0.01 * Math.sin(t * 0.9)) });
+    const tk = E.o3(P(t, S5 + 0.35, S5 + 1.15)); T(tagline, { o: vis ? tk : 0, y: (1 - tk) * 40 - q * 90, s: lerp(1.15, 1, tk) * lerp(1, 0.74, q), b: (1 - tk) * 14 });
     const qp = P(t, QR_T + 0.35, QR_T + 0.9), pulse = Math.max(0, Math.sin((t - QR_T - 1.0) * 3.4));
     T(qr, { o: E.o3(Math.min(1, qp * 2)), s: lerp(0.5, 1, E.back(qp)) * (1 + 0.025 * pulse), ry: lerp(40, 0, E.o3(qp)) });
     qcard.style.boxShadow = `0 0 0 ${(2 + 3 * pulse).toFixed(1)}px rgba(255,255,255,${(0.25 + 0.3 * pulse).toFixed(2)}),0 0 ${(20 + 30 * pulse).toFixed(0)}px rgba(255,255,255,${(0.15 + 0.2 * pulse).toFixed(2)})`; }
