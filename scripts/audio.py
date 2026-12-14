@@ -326,6 +326,33 @@ ir /= np.sqrt((ir ** 2).sum(0))
 wet = np.stack([signal.fftconvolve(verb_send[:, i], ir[:, i])[:N] for i in range(2)], 1)
 
 mix = music * 0.9 + sfx * 1.0 + wet * 0.35
+
+# ------------------------------------------------------------------ optional voice-over (marks.vo), music ducks under it
+VOSPEC = MK.get('vo')
+if VOSPEC:
+    import subprocess
+    from pathlib import Path
+    vf = Path(__file__).resolve().parent.parent / VOSPEC['file']
+    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(vf), '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout
+    src = np.frombuffer(raw, np.float32).astype(np.float64)
+    vo = np.zeros(N)
+    for a_, b_, at in VOSPEC['segments']:
+        seg = src[int(a_ * SR):int(b_ * SR)].copy()
+        f = int(0.012 * SR); seg[:f] *= np.linspace(0, 1, f); seg[-f:] *= np.linspace(1, 0, f)
+        i0 = int(at * SR); n = min(len(seg), N - i0)
+        vo[i0:i0 + n] += seg[:n]
+    vo = hp(vo, 70)
+    env = np.abs(vo)
+    env = signal.lfilter([1 - np.exp(-1 / (0.06 * SR))], [1, -np.exp(-1 / (0.06 * SR))], env)
+    active = env > (0.12 * env.max())
+    # hold + smooth the ducking curve (fast attack, slow release)
+    act = np.convolve(active.astype(float), np.ones(int(0.25 * SR)), 'same') > 0
+    duck = signal.lfilter([1 - np.exp(-1 / (0.12 * SR))], [1, -np.exp(-1 / (0.12 * SR))], act.astype(float))
+    mus_rms = np.sqrt(np.mean(mix[: int((DUR - 2.5) * SR)] ** 2)) + 1e-9
+    vo_rms = np.sqrt(np.mean(vo[active] ** 2)) + 1e-9
+    vo *= (2.4 * mus_rms) / vo_rms
+    mix = mix * (1 - 0.55 * duck)[:, None] + vo[:, None]
+    print('voice-over mixed:', len(VOSPEC['segments']), 'segments')
 mix = hp(mix, 28)
 # fade in/out
 fi = int(0.05 * SR)

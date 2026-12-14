@@ -1,0 +1,35 @@
+/* TikTok teaser v3 — brand colours only: white, #005688, #01AA6B, #DC7B2C */
+:root{--blue:#005688;--green:#01AA6B;--orange:#DC7B2C}
+.shape{position:absolute;left:0;top:0}
+.shape svg{width:100%;height:100%;overflow:visible}
+.streak{position:absolute;height:3px;border-radius:3px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.9) 50%,transparent);box-shadow:0 0 14px rgba(255,255,255,.55)}
+.ptc{position:absolute;border-radius:50%}
+#flash{position:absolute;inset:0;background:#fff;pointer-events:none}
+
+/* kinetic headline words */
+.hw{position:absolute;left:0;right:0;text-align:center;font-weight:700;line-height:1.15;color:#fff;text-shadow:0 6px 30px rgba(0,30,60,.35)}
+.hw .w{display:inline-block;margin:0 .06em}
+.pill{display:inline-block;padding:.02em .32em .1em;border-radius:.28em;background:var(--orange);color:#fff;text-shadow:none;box-shadow:0 12px 34px rgba(220,123,44,.45)}
+.pill.g{background:var(--green);box-shadow:0 12px 34px rgba(1,170,107,.45)}
+
+/* chrome 3D objects */
+.obj{position:absolute;left:0;top:0;transform-style:preserve-3d}
+.obj img{display:block;width:100%;filter:drop-shadow(0 30px 40px rgba(0,25,50,.45))}
+.obj .shine{position:absolute;inset:0;-webkit-mask-size:100% 100%;mask-size:100% 100%;
+  background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.85) 50%,transparent 62%) no-repeat;background-size:300% 100%}
+.halo{position:absolute;border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.32),rgba(255,255,255,.08) 55%,transparent 75%)}
+.ring{position:absolute}
+.ring circle{fill:none;stroke:rgba(255,255,255,.55);stroke-width:2.5;stroke-dasharray:6 14;stroke-linecap:round}
+.ring circle.b{stroke:rgba(220,123,44,.8);stroke-width:3;stroke-dasharray:40 260}
+.plabel{position:absolute;left:0;right:0;text-align:center;font-weight:700;font-size:124px;line-height:1.1;color:#fff;text-shadow:0 8px 30px rgba(0,30,60,.35)}
+.plabel .w{display:inline-block}
+
+/* glowing info cards */
+.icard{position:absolute;left:0;top:0;width:900px;height:240px;border-radius:38px;display:flex;align-items:center;gap:34px;padding:0 46px;direction:rtl;
+  background:linear-gradient(120deg,rgba(255,255,255,.24),rgba(255,255,255,.08));border:2.5px solid rgba(255,255,255,.75);overflow:hidden}
+.icard .ico{flex:none;width:140px;height:140px;border-radius:50%;background:var(--green);display:grid;place-items:center;color:#fff;box-shadow:0 0 0 6px rgba(255,255,255,.18),0 0 34px rgba(1,170,107,.8)}
+.icard .ico .ic{width:70px;height:70px}
+.icard .ico .ic svg{stroke-width:2}
+.icard .tx{font-size:64px;font-weight:700;line-height:1.15;color:#fff;white-space:nowrap}
+.icard .tx small{display:block;font-size:36px;font-weight:500;color:#EAF6FA;margin-top:6px}
+.icard .sweep{position:absolute;inset:-2px;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.45) 50%,transparent 65%) no-repeat;background-size:250% 100%;pointer-events:none}
