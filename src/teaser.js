@@ -69,8 +69,8 @@ const ptcs = []; { const r = rng(77); for (let i = 0; i < 34; i++) { const c = [
 const photoWrap = add(root, `<div style="position:absolute;inset:0;overflow:hidden"><div id="photo"></div><div id="photoshade"></div></div>`);
 const photo = photoWrap.querySelector('#photo');
 function HW(html, y, fs) { const e = add(root, `<div class="hw" style="top:${y}px;font-size:${fs}px;transform:translateY(-50%)">${html}</div>`); return { e, ws: $$('.w', e) }; }
-const W1 = HW(`<span class="w">لقاء</span>`, 360, 82);
-const W2 = HW(`<span class="w">يصنع</span> <span class="w pill">الفرق</span>`, 500, 118);
+const W1 = HW(`<span class="w">لقاء</span>`, 290, 150);
+const W2 = HW(`<span class="w lt" style="font-size:.64em">يصنع</span> <span class="w box">الفرق</span>`, 535, 150);
 
 // --- scene 2: chrome pin + landmarks + «وجهتنا القصيم»
 const land = add(root, `<img class="a" src="${TZ}landmarks.png" style="width:1080px">`); place(land, 540, 1330);
@@ -79,7 +79,7 @@ function chrome(src, w) {
   const sh = e.querySelector('.shine'); sh.style.webkitMaskImage = sh.style.maskImage = `url(${src})`; return { e, sh };
 }
 const pin = chrome(CH + 'pin.png', 230); place(pin.e, 540, 470);
-const W3 = HW(`<span class="w">وجهتنا</span>`, 770, 84);
+const W3 = HW(`<span class="w lt">وجهتنا</span>`, 770, 92);
 const W4 = HW(`<span class="w">القصيم</span>`, 920, 176);
 
 // --- scene 3: chrome icons, one after another
@@ -95,11 +95,20 @@ const bursts = PIL.map((a, k) => { const r = rng(100 + k); return Array.from({ l
   return { e, ang: (i / 14) * 6.283 + r() * 0.4, d: 280 + r() * 160, a }; }); });
 
 // --- scene 4: «كونوا على الموعد» + glowing cards (content from the supplied overlay)
-const W5 = HW(`<span class="w">كونوا</span>`, 440, 104);
-const W6 = HW(`<span class="w pill">على الموعد</span>`, 575, 104);
-const CARDS = [['calendar-days', '21 - 22 - 23 ديسمبر', '2026 • الاثنين – الأربعاء'], ['clock-4', '09:00 ص – 03:00 م', ''], ['map-pin', 'مركز الملك خالد الحضاري', 'بريدة']]
-  .map(([icon, a, b], i) => { const e = add(root, `<div class="icard"><div class="ico">${ic(icon)}</div><div class="tx">${a}${b ? `<small>${b}</small>` : ''}</div><div class="sweep"></div></div>`);
-    place(e, 540, 870 + i * 270); return { e, sw: e.querySelector('.sweep'), ico: e.querySelector('.ico'), a: 13.2 + i * 0.32 }; });
+const W5 = HW(`<span class="w">كونوا</span>`, 415, 150);
+const W6 = HW(`<span class="w lt" style="font-size:.64em">على</span> <span class="w box">الموعد</span>`, 655, 150);
+const ICO = {
+  pin: '<path pathLength="1" d="M24 44C24 44 10.5 29 10.5 18.5a13.5 13.5 0 0 1 27 0C37.5 29 24 44 24 44Z"/><circle pathLength="1" cx="24" cy="18.5" r="5.5"/>',
+  clock: '<circle pathLength="1" cx="24" cy="24" r="19"/>' + Array.from({ length: 12 }, (_, k) => { const a = k * Math.PI / 6, c = Math.cos(a), s_ = Math.sin(a);
+    return `<line pathLength="1" x1="${(24 + 15 * c).toFixed(2)}" y1="${(24 + 15 * s_).toFixed(2)}" x2="${(24 + 17.5 * c).toFixed(2)}" y2="${(24 + 17.5 * s_).toFixed(2)}"/>`; }).join('') +
+    '<line pathLength="1" x1="24" y1="24" x2="15.5" y2="20"/><line pathLength="1" x1="24" y1="24" x2="32" y2="19"/>',
+  cal: '<rect pathLength="1" x="7" y="9" width="34" height="33" rx="2.5"/><line pathLength="1" x1="16" y1="5" x2="16" y2="12"/><line pathLength="1" x1="32" y1="5" x2="32" y2="12"/>' +
+    [[0, 4], [1, 4], [2, 3]].map(([row, n]) => Array.from({ length: n }, (_, k) => `<rect pathLength="1" x="${12.5 + k * 6.5}" y="${18 + row * 7}" width="4" height="4" rx=".6"/>`).join('')).join(''),
+};
+const CARDS = [['pin', 'مركز الملك خالد الحضاري'], ['clock', '09:00 ص - 03:00 م'], ['cal', '21&rlm;-&rlm;23 ديسمبر']]
+  .map(([icon, a], i) => { const e = add(root, `<div class="icard v${i}"><div class="ico"><svg viewBox="0 0 48 48">${ICO[icon]}</svg></div><div class="tx">${a}</div><div class="sweep"></div></div>`);
+    place(e, 540, 940 + i * 250); return { e, sw: e.querySelector('.sweep'), ico: e.querySelector('.ico'), strokes: [...e.querySelectorAll('.ico svg > *')], a: 13.2 + i * 0.32 }; });
+const BOXES = $$('.hw .box');
 
 // --- scene 5: key visual (soft-edged layers) → QR
 const F = 1080 / 1125;
@@ -170,6 +179,7 @@ function render(t) {
 
   // scene 4 — «كونوا على الموعد» + glowing cards
   words(W5, t, 12.72, S5 - 0.05); words(W6, t, 12.9, S5 - 0.05, { stagger: 0.14 });
+  BOXES.forEach((b, i) => { const g = 0.5 + 0.5 * Math.sin(t * 3.2 + i); b.style.boxShadow = `0 0 ${(24 + 34 * g).toFixed(0)}px rgba(255,255,255,${(0.3 + 0.3 * g).toFixed(2)}),0 14px 34px rgba(0,30,60,.25)`; });
   CARDS.forEach((c, i) => {
     const ip = P(t, c.a, c.a + 0.55), out = P(t, S5 - 0.35 + i * 0.05, S5 + i * 0.05);
     T(c.e, { x: (1 - E.o3(ip)) * 260 - E.i2(out) * 700, ry: lerp(-35, 0, E.o3(ip)) + Math.sin(t * 1.4 + i) * 3, s: lerp(0.85, 1, E.back(ip)), o: E.o3(Math.min(1, ip * 2)) * (1 - E.i2(out)), b: (1 - E.o3(ip)) * 10 });
@@ -177,6 +187,7 @@ function render(t) {
     c.e.style.boxShadow = `0 0 ${(26 + 30 * glow + 60 * land_).toFixed(0)}px rgba(255,255,255,${(0.22 + 0.18 * glow + 0.4 * land_).toFixed(2)}),inset 0 0 30px rgba(255,255,255,.12)`;
     const sw = (t - c.a - 0.6) % 1.8; c.sw.style.backgroundPosition = `${lerp(140, -40, clamp(sw / 0.9)).toFixed(1)}% 0`;
     c.ico.style.transform = `scale(${(lerp(0.3, 1, E.back(P(t, c.a + 0.15, c.a + 0.6))) * (1 + 0.05 * glow)).toFixed(3)}) rotate(${(Math.sin(t * 2 + i) * 6).toFixed(1)}deg)`;
+    c.strokes.forEach((el, k) => { el.style.strokeDashoffset = (1 - E.io3(P(t, c.a + 0.2 + k * 0.02, c.a + 0.85 + k * 0.02))).toFixed(3); });
   });
 
   // scene 5 — key visual in, then opens for the QR
