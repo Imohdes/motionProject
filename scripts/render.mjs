@@ -1,10 +1,10 @@
 // Render the composition to MP4.
-//   node scripts/render.mjs [v|h] [--workers 3] [--url https://...]
+//   node scripts/render.mjs [v|h] [--workers 3] [--url https://...] [--comp name] [--audio-only]
 // Each worker renders a contiguous chunk of frames into its own H.264 segment; the segments are
 // then concatenated losslessly and muxed with the synthesised soundtrack (scripts/audio.py).
 import { createRequire } from 'node:module';
 import { spawn, execFileSync } from 'node:child_process';
-import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdirSync, writeFileSync, rmSync, renameSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { serve } from './serve.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -41,6 +41,18 @@ const COMP = await probe.evaluate(() => ({ ...window.COMP }));
 await probe.close();
 console.log(`rendering ${fmt} ${COMP.W}x${COMP.H} ${COMP.frames} frames @${COMP.FPS}fps with ${WORKERS} workers`);
 writeFileSync(`${TMP}/cues.json`, JSON.stringify({ cues: COMP.CUES, marks: COMP.MARKS }));
+const name = `qassim26_${COMPNAME}_${fmt === 'v' ? '9x16' : '16x9'}.mp4`;
+if (args.includes('--audio-only')) {
+  // re-synthesise the soundtrack and remux it onto the existing render (video stream copied)
+  await browser.close(); srv.close();
+  execFileSync('python3', [`${ROOT}scripts/audio.py`, `${TMP}/cues.json`, `${TMP}/audio.wav`, String(COMP.DUR)], { stdio: 'inherit' });
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', `${OUT}/${name}`, '-i', `${TMP}/audio.wav`, '-map', '0:v', '-map', '1:a', '-c:v', 'copy',
+    '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', `${TMP}/${name}`], { stdio: 'inherit' });
+  renameSync(`${TMP}/${name}`, `${OUT}/${name}`);
+  rmSync(TMP, { recursive: true, force: true });
+  console.log(`remuxed audio into out/${name}`);
+  process.exit(0);
+}
 
 const t0 = Date.now();
 const per = Math.ceil(COMP.frames / WORKERS);
@@ -70,7 +82,6 @@ await browser.close(); srv.close();
 
 writeFileSync(`${TMP}/list.txt`, segs.map(s => `file '${s}'`).join('\n'));
 execFileSync('python3', [`${ROOT}scripts/audio.py`, `${TMP}/cues.json`, `${TMP}/audio.wav`, String(COMP.DUR)], { stdio: 'inherit' });
-const name = `qassim26_${COMPNAME}_${fmt === 'v' ? '9x16' : '16x9'}.mp4`;
 execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', `${TMP}/list.txt`, '-i', `${TMP}/audio.wav`,
   '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', `${OUT}/${name}`], { stdio: 'inherit' });
 rmSync(TMP, { recursive: true, force: true });

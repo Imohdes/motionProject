@@ -99,14 +99,15 @@ const W5 = HW(`<span class="w">كونوا</span>`, 440, 104);
 const W6 = HW(`<span class="w pill">على الموعد</span>`, 575, 104);
 const CARDS = [['calendar-days', '21 - 22 - 23 ديسمبر', '2026 • الاثنين – الأربعاء'], ['clock-4', '09:00 ص – 03:00 م', ''], ['map-pin', 'مركز الملك خالد الحضاري', 'بريدة']]
   .map(([icon, a, b], i) => { const e = add(root, `<div class="icard"><div class="ico">${ic(icon)}</div><div class="tx">${a}${b ? `<small>${b}</small>` : ''}</div><div class="sweep"></div></div>`);
-    place(e, 540, 870 + i * 270); return { e, sw: e.querySelector('.sweep'), ico: e.querySelector('.ico'), a: 13.45 + i * 0.35 }; });
+    place(e, 540, 870 + i * 270); return { e, sw: e.querySelector('.sweep'), ico: e.querySelector('.ico'), a: 13.2 + i * 0.32 }; });
 
 // --- scene 5: key visual (soft-edged layers) → QR
 const F = 1080 / 1125;
 const hero = add(root, `<img class="a" src="${TZ}hero_feather.png" style="width:${1102 * F}px">`);
 const tagline = add(root, `<img class="a" src="${IMG}end_tagline.png" style="width:${739 * F}px">`);
 place(hero, 540 + (551 - 562.5) * F, (814 + 1760) / 2 * F); place(tagline, 540 + (561.5 - 562.5) * F, (361 + 740) / 2 * F);
-const qr = add(root, `<img class="a" src="${TZ}qr.png" style="width:440px">`); place(qr, 540, 925);
+const qr = add(root, `<div class="qrw"><div class="lbl">سجّل الآن</div><div class="qcard"><img src="${TZ}qr_card.png"></div></div>`); place(qr, 540, 905);
+const qcard = qr.querySelector('.qcard');
 
 // --- brand frame from the supplied overlay
 const topLogo = add(root, `<img class="a" src="${TZ}logo.png" style="width:250px">`); place(topLogo, 925, 97.5);
@@ -168,7 +169,7 @@ function render(t) {
     T(d.e, { x: Math.cos(d.ang) * d.d * E.o3(k), y: Math.sin(d.ang) * d.d * E.o3(k), s: 1 - 0.6 * k, o: k > 0 && k < 1 ? 1 - E.i2(k) : 0 }); d.e.style.left = '540px'; d.e.style.top = '820px'; }));
 
   // scene 4 — «كونوا على الموعد» + glowing cards
-  words(W5, t, 13.0, S5 - 0.05); words(W6, t, 13.2, S5 - 0.05, { stagger: 0.14 });
+  words(W5, t, 12.72, S5 - 0.05); words(W6, t, 12.9, S5 - 0.05, { stagger: 0.14 });
   CARDS.forEach((c, i) => {
     const ip = P(t, c.a, c.a + 0.55), out = P(t, S5 - 0.35 + i * 0.05, S5 + i * 0.05);
     T(c.e, { x: (1 - E.o3(ip)) * 260 - E.i2(out) * 700, ry: lerp(-35, 0, E.o3(ip)) + Math.sin(t * 1.4 + i) * 3, s: lerp(0.85, 1, E.back(ip)), o: E.o3(Math.min(1, ip * 2)) * (1 - E.i2(out)), b: (1 - E.o3(ip)) * 10 });
@@ -184,7 +185,7 @@ function render(t) {
     const tk = E.o3(P(t, S5 + 0.35, S5 + 1.15)); T(tagline, { o: vis ? tk : 0, y: (1 - tk) * 40 - q * 160, s: lerp(1.15, 1, tk) * lerp(1, 0.74, q), b: (1 - tk) * 14 });
     const qp = P(t, QR_T + 0.35, QR_T + 0.9), pulse = Math.max(0, Math.sin((t - QR_T - 1.0) * 3.4));
     T(qr, { o: E.o3(Math.min(1, qp * 2)), s: lerp(0.5, 1, E.back(qp)) * (1 + 0.025 * pulse), ry: lerp(40, 0, E.o3(qp)) });
-    qr.style.filter = qp > 0.9 ? `drop-shadow(0 0 ${(14 + 22 * pulse).toFixed(0)}px rgba(255,255,255,${(0.35 + 0.35 * pulse).toFixed(2)}))` : qr.style.filter; }
+    qcard.style.boxShadow = `0 0 0 ${(6 + 6 * pulse).toFixed(1)}px rgba(255,255,255,.28),0 0 ${(30 + 40 * pulse).toFixed(0)}px rgba(255,255,255,${(0.35 + 0.35 * pulse).toFixed(2)})`; }
 
   // brand frame (after the photo)
   { const k = E.o3(P(t, S2 + 0.1, S2 + 0.8)); T(topLogo, { o: k, y: (1 - k) * -24 }); T(botLogos, { o: k, y: (1 - k) * 24 }); T(social, { o: k, y: (1 - k) * 24 }); }
@@ -194,7 +195,7 @@ function buildCues() {
   cue(0.4, 'whoosh', 0.7); cue(0.85, 'pop', 0.7); cue(1.13, 'pop', 0.9);
   cue(S2 - 0.35, 'riser', 0.35); cue(S2, 'impact', 0.35); cue(S2 + 0.4, 'whoosh', 0.7); cue(S2 + 1.12, 'drop', 1.0); cue(5.5, 'pop', 0.8);
   cue(S3, 'swoosh', 0.7); PIL.forEach(a => { cue(a, 'whoosh', 0.9); cue(a + 0.25, 'sparkle', 0.55); });
-  cue(S4, 'swoosh', 0.8); cue(13.0, 'pop', 0.8); cue(13.2, 'pop', 0.8); CARDS.forEach(c => cue(c.a + 0.2, 'check', 0.7));
+  cue(S4, 'swoosh', 0.8); cue(12.72, 'pop', 0.8); cue(12.9, 'pop', 0.8); CARDS.forEach(c => cue(c.a + 0.2, 'check', 0.7));
   cue(S5 - 0.8, 'riser', 0.5); cue(S5, 'impact', 0.5); cue(S5 + 0.4, 'whoosh', 0.6);
   cue(QR_T, 'swoosh', 0.6); cue(QR_T + 0.45, 'success', 0.85);
 }

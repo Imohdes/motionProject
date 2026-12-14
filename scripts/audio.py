@@ -350,8 +350,8 @@ if VOSPEC:
     duck = signal.lfilter([1 - np.exp(-1 / (0.12 * SR))], [1, -np.exp(-1 / (0.12 * SR))], act.astype(float))
     mus_rms = np.sqrt(np.mean(mix[: int((DUR - 2.5) * SR)] ** 2)) + 1e-9
     vo_rms = np.sqrt(np.mean(vo[active] ** 2)) + 1e-9
-    vo *= (2.4 * mus_rms) / vo_rms
-    mix = mix * (1 - 0.55 * duck)[:, None] + vo[:, None]
+    vo *= (1.9 * mus_rms) / vo_rms
+    mix = mix * (1 - 0.5 * duck)[:, None] + vo[:, None]
     print('voice-over mixed:', len(VOSPEC['segments']), 'segments')
 mix = hp(mix, 28)
 # fade in/out
