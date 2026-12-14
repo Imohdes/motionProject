@@ -55,7 +55,7 @@ const SHAPE = {
 const shapes = [];
 { const r = rng(31);
   [[95, 330, 78, 'cross', '#ffffff'], [990, 300, 56, 'tri', '#ffffff'], [60, 820, 46, 'trif', '#DC7B2C'], [1020, 760, 70, 'cross', '#01AA6B'],
-   [150, 1250, 52, 'tri', '#01AA6B'], [960, 1180, 44, 'trif', '#ffffff'], [80, 1560, 60, 'cross', '#DC7B2C'], [1010, 1530, 50, 'tri', '#DC7B2C'],
+   [150, 1250, 52, 'tri', '#01AA6B'], [80, 1560, 60, 'cross', '#DC7B2C'], [1010, 1530, 50, 'tri', '#DC7B2C'],
    [300, 230, 34, 'trif', '#01AA6B'], [770, 1640, 36, 'cross', '#ffffff'], [520, 1700, 30, 'trif', '#DC7B2C'], [720, 250, 30, 'tri', '#01AA6B']]
   .forEach(([x, y, sz, k, c], i) => { const e = add(root, `<div class="shape">${SHAPE[k](c)}</div>`);
     e.style.width = e.style.height = sz + 'px'; e.style.filter = `drop-shadow(0 0 6px ${c}) drop-shadow(0 0 16px ${c})`;
@@ -70,7 +70,7 @@ const photoWrap = add(root, `<div style="position:absolute;inset:0;overflow:hidd
 const photo = photoWrap.querySelector('#photo');
 function HW(html, y, fs) { const e = add(root, `<div class="hw" style="top:${y}px;font-size:${fs}px;transform:translateY(-50%)">${html}</div>`); return { e, ws: $$('.w', e) }; }
 const W1 = HW(`<span class="w">لقاء</span>`, 290, 150);
-const W2 = HW(`<span class="w lt" style="font-size:.64em">يصنع</span> <span class="w box">الفرق</span>`, 535, 150);
+const W2 = HW(`<span class="w lt" style="font-size:.64em">يصنع</span> <span class="w">الفرق</span>`, 505, 150);
 
 // --- scene 2: chrome pin + landmarks + «وجهتنا القصيم»
 const land = add(root, `<img class="a" src="${TZ}landmarks.png" style="width:1080px">`); place(land, 540, 1330);
@@ -96,7 +96,7 @@ const bursts = PIL.map((a, k) => { const r = rng(100 + k); return Array.from({ l
 
 // --- scene 4: «كونوا على الموعد» + glowing cards (content from the supplied overlay)
 const W5 = HW(`<span class="w">كونوا</span>`, 415, 150);
-const W6 = HW(`<span class="w lt" style="font-size:.64em">على</span> <span class="w box">الموعد</span>`, 655, 150);
+const W6 = HW(`<span class="w lt" style="font-size:.64em">على</span> <span class="w">الموعد</span>`, 625, 150);
 const ICO = {
   pin: '<path pathLength="1" d="M24 44C24 44 10.5 29 10.5 18.5a13.5 13.5 0 0 1 27 0C37.5 29 24 44 24 44Z"/><circle pathLength="1" cx="24" cy="18.5" r="5.5"/>',
   clock: '<circle pathLength="1" cx="24" cy="24" r="19"/>' + Array.from({ length: 12 }, (_, k) => { const a = k * Math.PI / 6, c = Math.cos(a), s_ = Math.sin(a);
@@ -105,17 +105,16 @@ const ICO = {
   cal: '<rect pathLength="1" x="7" y="9" width="34" height="33" rx="2.5"/><line pathLength="1" x1="16" y1="5" x2="16" y2="12"/><line pathLength="1" x1="32" y1="5" x2="32" y2="12"/>' +
     [[0, 4], [1, 4], [2, 3]].map(([row, n]) => Array.from({ length: n }, (_, k) => `<rect pathLength="1" x="${12.5 + k * 6.5}" y="${18 + row * 7}" width="4" height="4" rx=".6"/>`).join('')).join(''),
 };
-const CARDS = [['pin', 'مركز الملك خالد الحضاري'], ['clock', '09:00 ص - 03:00 م'], ['cal', '21&rlm;-&rlm;23 ديسمبر']]
+const CARDS = [['cal', '21&rlm;-&rlm;23 ديسمبر'], ['clock', '09:00 ص - 03:00 م'], ['pin', 'مركز الملك خالد الحضاري']]
   .map(([icon, a], i) => { const e = add(root, `<div class="icard v${i}"><div class="ico"><svg viewBox="0 0 48 48">${ICO[icon]}</svg></div><div class="tx">${a}</div><div class="sweep"></div></div>`);
     place(e, 540, 940 + i * 250); return { e, sw: e.querySelector('.sweep'), ico: e.querySelector('.ico'), strokes: [...e.querySelectorAll('.ico svg > *')], a: 13.2 + i * 0.32 }; });
-const BOXES = $$('.hw .box');
 
 // --- scene 5: key visual (soft-edged layers) → QR
 const F = 1080 / 1125;
 const hero = add(root, `<img class="a" src="${TZ}hero_feather.png" style="width:${1102 * F}px">`);
 const tagline = add(root, `<img class="a" src="${IMG}end_tagline.png" style="width:${739 * F}px">`);
 place(hero, 540 + (551 - 562.5) * F, (814 + 1760) / 2 * F); place(tagline, 540 + (561.5 - 562.5) * F, (361 + 740) / 2 * F);
-const qr = add(root, `<div class="qrw"><div class="lbl">سجّل الآن</div><div class="qcard"><img src="${TZ}qr_card.png"></div></div>`); place(qr, 540, 905);
+const qr = add(root, `<div class="qrw"><div class="lbl">سجل الآن</div><div class="qcard"><img src="${TZ}qr_white.png"></div></div>`); place(qr, 540, 890);
 const qcard = qr.querySelector('.qcard');
 
 // --- brand frame from the supplied overlay
@@ -179,7 +178,6 @@ function render(t) {
 
   // scene 4 — «كونوا على الموعد» + glowing cards
   words(W5, t, 12.72, S5 - 0.05); words(W6, t, 12.9, S5 - 0.05, { stagger: 0.14 });
-  BOXES.forEach((b, i) => { const g = 0.5 + 0.5 * Math.sin(t * 3.2 + i); b.style.boxShadow = `0 0 ${(24 + 34 * g).toFixed(0)}px rgba(255,255,255,${(0.3 + 0.3 * g).toFixed(2)}),0 14px 34px rgba(0,30,60,.25)`; });
   CARDS.forEach((c, i) => {
     const ip = P(t, c.a, c.a + 0.55), out = P(t, S5 - 0.35 + i * 0.05, S5 + i * 0.05);
     T(c.e, { x: (1 - E.o3(ip)) * 260 - E.i2(out) * 700, ry: lerp(-35, 0, E.o3(ip)) + Math.sin(t * 1.4 + i) * 3, s: lerp(0.85, 1, E.back(ip)), o: E.o3(Math.min(1, ip * 2)) * (1 - E.i2(out)), b: (1 - E.o3(ip)) * 10 });
@@ -196,7 +194,7 @@ function render(t) {
     const tk = E.o3(P(t, S5 + 0.35, S5 + 1.15)); T(tagline, { o: vis ? tk : 0, y: (1 - tk) * 40 - q * 160, s: lerp(1.15, 1, tk) * lerp(1, 0.74, q), b: (1 - tk) * 14 });
     const qp = P(t, QR_T + 0.35, QR_T + 0.9), pulse = Math.max(0, Math.sin((t - QR_T - 1.0) * 3.4));
     T(qr, { o: E.o3(Math.min(1, qp * 2)), s: lerp(0.5, 1, E.back(qp)) * (1 + 0.025 * pulse), ry: lerp(40, 0, E.o3(qp)) });
-    qcard.style.boxShadow = `0 0 0 ${(6 + 6 * pulse).toFixed(1)}px rgba(255,255,255,.28),0 0 ${(30 + 40 * pulse).toFixed(0)}px rgba(255,255,255,${(0.35 + 0.35 * pulse).toFixed(2)})`; }
+    qcard.style.boxShadow = `0 0 0 ${(2 + 3 * pulse).toFixed(1)}px rgba(255,255,255,${(0.25 + 0.3 * pulse).toFixed(2)}),0 0 ${(20 + 30 * pulse).toFixed(0)}px rgba(255,255,255,${(0.15 + 0.2 * pulse).toFixed(2)})`; }
 
   // brand frame (after the photo)
   { const k = E.o3(P(t, S2 + 0.1, S2 + 0.8)); T(topLogo, { o: k, y: (1 - k) * -24 }); T(botLogos, { o: k, y: (1 - k) * 24 }); T(social, { o: k, y: (1 - k) * 24 }); }
