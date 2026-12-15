@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>انفوجرافيك – شراكة الصندوق ومعهد الطاقة</title>
+<style>
+  @font-face { font-family: "Plex Ar"; font-weight: 300; src: url("fonts/IBMPlexSansArabic-300.ttf"); }
+  @font-face { font-family: "Plex Ar"; font-weight: 400; src: url("fonts/IBMPlexSansArabic-400.ttf"); }
+  @font-face { font-family: "Plex Ar"; font-weight: 500; src: url("fonts/IBMPlexSansArabic-500.ttf"); }
+  @font-face { font-family: "Plex Ar"; font-weight: 600; src: url("fonts/IBMPlexSansArabic-600.ttf"); }
+  @font-face { font-family: "Plex Ar"; font-weight: 700; src: url("fonts/IBMPlexSansArabic-700.ttf"); }
+
+  /* ===== ألوان الهوية: عدّلها هنا فقط لتطابق دليل هوية لقاءات ===== */
+  :root {
+    --navy-900: #051428;
+    --navy-800: #082043;
+    --navy-700: #0C2D57;
+    --navy-600: #123A6B;
+    --teal:     #17B3A6;
+    --teal-lt:  #7FE6D9;
+    --green:    #8CC63F;
+    --text:     #FFFFFF;
+    --muted:    #A7BCD8;
+    --line:     rgba(255,255,255,.14);
+
+    /* مواقع العناصر */
+    --pad: 64px;
+    --photo-top: 318px;
+    --photo-h: 280px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; height: 1350px; background: var(--navy-900); }
+  body.hole, html.hole { background: transparent; }
+  body { font-family: "Plex Ar", sans-serif; color: var(--text); -webkit-font-smoothing: antialiased; }
+
+  .canvas { position: relative; width: 1080px; height: 1350px; overflow: hidden; }
+
+  /* ===================== الخلفية ===================== */
+  .bg { position: absolute; inset: 0; }
+  .bg .base {
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(620px 520px at 8% 6%, rgba(23,179,166,.30), transparent 70%),
+      radial-gradient(560px 480px at 102% 40%, rgba(18,58,107,.85), transparent 70%),
+      radial-gradient(700px 520px at 90% 104%, rgba(140,198,63,.16), transparent 70%),
+      radial-gradient(520px 420px at 0% 82%, rgba(23,179,166,.12), transparent 70%),
+      linear-gradient(165deg, var(--navy-700) 0%, var(--navy-800) 45%, var(--navy-900) 100%);
+  }
+  .bg .dots {
+    position: absolute; inset: 0;
+    background-image: radial-gradient(rgba(255,255,255,.10) 1.1px, transparent 1.6px);
+    background-size: 26px 26px;
+    -webkit-mask-image: radial-gradient(520px 420px at 92% 8%, #000 0%, transparent 75%);
+            mask-image: radial-gradient(520px 420px at 92% 8%, #000 0%, transparent 75%);
+  }
+  .bg svg.deco { position: absolute; inset: 0; }
+
+  /* نسخة الصورة الشفافة: نقصّ مكان الصورة من الخلفية */
+  .hole .bg {
+    -webkit-mask-image: var(--hole-mask);
+            mask-image: var(--hole-mask);
+    -webkit-mask-size: 1080px 1350px; mask-size: 1080px 1350px;
+    -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  }
+
+  /* ===================== مساحة الشعارات ===================== */
+  .logo-zone { position: absolute; top: 0; left: 0; right: 0; height: 120px; }
+  .guide .logo-zone { outline: 2px dashed rgba(255,255,255,.28); outline-offset: -18px; border-radius: 24px; }
+  .guide .logo-zone::after {
+    content: "مساحة الشعارات"; position: absolute; inset: 0; display: grid; place-items: center;
+    font-size: 18px; font-weight: 500; color: rgba(255,255,255,.45); letter-spacing: 0;
+  }
+
+  /* ===================== العنوان ===================== */
+  .title { position: absolute; top: 122px; right: var(--pad); left: var(--pad); }
+  .title h1 { font-size: 66px; font-weight: 700; line-height: 1.12; letter-spacing: 0; }
+  .title h1 .accent { color: var(--teal-lt); }
+  .title h2 { margin-top: 6px; font-size: 33px; font-weight: 500; line-height: 1.35; color: #DCE8F7; }
+  .partners {
+    display: inline-flex; align-items: center; gap: 16px; margin-top: 16px;
+    font-size: 20px; font-weight: 500; color: var(--muted);
+  }
+  .partners .sep { width: 2px; height: 22px; background: var(--teal); border-radius: 2px; }
+
+  /* ===================== الصورة ===================== */
+  .photo {
+    position: absolute; top: var(--photo-top); right: var(--pad); left: var(--pad); height: var(--photo-h);
+    border-radius: 28px; overflow: hidden;
+  }
+  .photo .placeholder {
+    position: absolute; inset: 0; border-radius: 28px;
+    background:
+      repeating-linear-gradient(135deg, rgba(255,255,255,.035) 0 14px, transparent 14px 28px),
+      linear-gradient(160deg, #15406F, #0B2849);
+    display: grid; place-items: center; align-content: center; gap: 10px; text-align: center;
+    padding-bottom: 70px;
+  }
+  .photo .placeholder svg { width: 54px; height: 54px; stroke: rgba(255,255,255,.55); }
+  .photo .placeholder .t { font-size: 22px; font-weight: 600; color: rgba(255,255,255,.7); }
+  .photo .placeholder .d { font-size: 15px; font-weight: 400; color: rgba(255,255,255,.45); direction: ltr; }
+  .clean .photo .placeholder > * { display: none; }
+  .clean .photo .placeholder { background: linear-gradient(160deg, #15406F, #0B2849); }
+  .hole  .photo .placeholder { display: none; }
+  .photo .shade { position: absolute; inset: 0; background: linear-gradient(to top, rgba(5,20,40,.92) 0%, rgba(5,20,40,.55) 22%, transparent 50%); }
+  .photo .frame { position: absolute; inset: 0; border-radius: 28px; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.18); }
+  .guide .photo .frame { box-shadow: inset 0 0 0 2px rgba(255,255,255,.35); }
+
+  /* ===================== الأرقام الرئيسية ===================== */
+  .kpis {
+    position: absolute; top: calc(var(--photo-top) + var(--photo-h) - 78px); right: calc(var(--pad) + 24px); left: calc(var(--pad) + 24px);
+    display: grid; grid-template-columns: 1.18fr 1fr 1fr; gap: 18px;
+  }
+  .kpi {
+    position: relative; height: 150px; border-radius: 22px; padding: 20px 24px 18px;
+    background: linear-gradient(160deg, #134174, #0C2C55);
+    box-shadow: 0 18px 40px rgba(2,10,24,.45), inset 0 0 0 1px rgba(255,255,255,.12);
+    display: flex; flex-direction: column; justify-content: flex-end;
+  }
+  .kpi.main { background: linear-gradient(135deg, #1BB8A9 0%, #129C93 55%, #4FAE5B 100%); box-shadow: 0 18px 40px rgba(2,10,24,.5), inset 0 0 0 1px rgba(255,255,255,.25); }
+  .kpi .ic { position: absolute; top: 18px; left: 20px; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: rgba(255,255,255,.10); }
+  .kpi.main .ic { background: rgba(255,255,255,.18); }
+  .kpi .ic svg { width: 22px; height: 22px; stroke: var(--teal-lt); }
+  .kpi.main .ic svg { stroke: #fff; }
+  .kpi .pre { font-size: 16px; font-weight: 500; color: rgba(255,255,255,.85); margin-bottom: -4px; }
+  .kpi .num { display: flex; align-items: baseline; gap: 8px; line-height: 1; }
+  .kpi .num b { font-size: 54px; font-weight: 700; letter-spacing: -.5px; }
+  .kpi .num span { font-size: 20px; font-weight: 600; }
+  .kpi .lbl { margin-top: 8px; font-size: 17px; font-weight: 500; color: var(--muted); }
+  .kpi.main .lbl { color: rgba(255,255,255,.92); }
+
+  /* ===================== عناوين الأقسام ===================== */
+  .sec-title { display: flex; align-items: center; gap: 14px; font-size: 27px; font-weight: 700; }
+  .sec-title::before { content: ""; width: 8px; height: 28px; border-radius: 4px; background: linear-gradient(var(--teal), var(--green)); }
+  .sec-title::after { content: ""; flex: 1; height: 1px; background: linear-gradient(to left, var(--line), transparent); }
+
+  /* ===================== الاتفاقيات (خط زمني) ===================== */
+  .timeline { position: absolute; top: 704px; right: var(--pad); left: var(--pad); }
+  .tl-track { position: relative; margin-top: 16px; height: 26px; }
+  .tl-track::before { content: ""; position: absolute; top: 12px; right: 56px; left: 56px; height: 2px;
+    background: linear-gradient(to left, rgba(23,179,166,.55), rgba(140,198,63,.9)); }
+  .tl-dots { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .tl-dots i { justify-self: center; width: 16px; height: 16px; margin-top: 5px; border-radius: 50%; background: var(--navy-800); box-shadow: inset 0 0 0 3px var(--teal); }
+  .tl-dots i.now { width: 26px; height: 26px; margin-top: 0; background: var(--green); box-shadow: 0 0 0 6px rgba(140,198,63,.22), 0 0 22px rgba(140,198,63,.6); }
+
+  .ag-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 10px; }
+  .ag {
+    position: relative; border-radius: 20px; padding: 14px 18px 14px;
+    background: linear-gradient(170deg, rgba(255,255,255,.075), rgba(255,255,255,.03));
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.12);
+  }
+  .ag.now { background: linear-gradient(170deg, rgba(140,198,63,.20), rgba(23,179,166,.10)); box-shadow: inset 0 0 0 1.5px rgba(140,198,63,.75), 0 14px 34px rgba(2,10,24,.35); }
+  .ag .name { font-size: 19px; font-weight: 700; color: var(--teal-lt); }
+  .ag.now .name { color: #C4EB8E; }
+  .ag .date { display: flex; align-items: center; gap: 6px; margin-top: 2px; font-size: 15px; font-weight: 500; color: var(--muted); }
+  .ag .date svg { width: 15px; height: 15px; stroke: var(--muted); }
+  .ag hr { border: 0; height: 1px; background: var(--line); margin: 10px 0 8px; }
+  .ag .k { font-size: 13px; font-weight: 500; color: var(--muted); }
+  .ag .v { display: flex; align-items: baseline; gap: 6px; line-height: 1.15; }
+  .ag .v b { font-size: 34px; font-weight: 700; }
+  .ag .v span { font-size: 15px; font-weight: 600; color: #DCE8F7; }
+  .ag .ben { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; padding: 7px 12px; border-radius: 12px; background: rgba(255,255,255,.06); }
+  .ag.now .ben { background: rgba(140,198,63,.14); }
+  .ag .ben .k { font-size: 13px; }
+  .ag .ben b { font-size: 18px; font-weight: 700; }
+
+  /* ===================== الأثر ===================== */
+  .impact { position: absolute; top: 1030px; right: var(--pad); left: var(--pad); }
+  .im-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 20px; }
+  .im { position: relative; padding-top: 2px; }
+  .im .ic { width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center;
+    background: linear-gradient(140deg, rgba(23,179,166,.28), rgba(140,198,63,.16)); box-shadow: inset 0 0 0 1px rgba(127,230,217,.35); }
+  .im .ic svg { width: 26px; height: 26px; stroke: var(--teal-lt); }
+  .im h3 { margin-top: 12px; font-size: 20px; font-weight: 700; }
+  .im p { margin-top: 4px; font-size: 15.5px; font-weight: 400; line-height: 1.55; color: var(--muted); }
+
+  /* ===================== التذييل ===================== */
+  .footer { position: absolute; bottom: 34px; right: var(--pad); left: var(--pad); display: flex; align-items: center; justify-content: center; gap: 18px; }
+  .footer::before, .footer::after { content: ""; width: 90px; height: 1px; background: var(--line); }
+  .footer span { font-size: 22px; font-weight: 600; color: var(--teal-lt); }
+
+  svg.i { fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* نسخة الخلفية فقط */
+  .bg-only .content { display: none; }
+</style>
+</head>
+<body>
+<div class="canvas">
+
+  <!-- ===== الخلفية ===== -->
+  <div class="bg">
+    <div class="base"></div>
+    <div class="dots"></div>
+    <svg class="deco" width="1080" height="1350" viewBox="0 0 1080 1350" fill="none">
+      <defs>
+        <linearGradient id="gl" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#8CC63F" stop-opacity="0"/>
+          <stop offset=".5" stop-color="#17B3A6" stop-opacity=".55"/>
+          <stop offset="1" stop-color="#7FE6D9" stop-opacity="0"/>
+        </linearGradient>
+      </defs>
+      <!-- دائرتان متقاطعتان: رمز "اللقاء" -->
+      <circle cx="40" cy="60" r="250" stroke="#7FE6D9" stroke-opacity=".10" stroke-width="1.5"/>
+      <circle cx="250" cy="-40" r="250" stroke="#7FE6D9" stroke-opacity=".08" stroke-width="1.5"/>
+      <circle cx="40" cy="60" r="330" stroke="#FFFFFF" stroke-opacity=".04" stroke-width="1"/>
+      <!-- خطوط انسيابية (طاقة) -->
+      <path d="M-40 700 C 240 610, 520 820, 1120 640" stroke="url(#gl)" stroke-width="1.6" opacity=".55"/>
+      <path d="M-40 742 C 260 660, 560 860, 1120 690" stroke="url(#gl)" stroke-width="1.1" opacity=".35"/>
+      <path d="M-40 1010 C 300 940, 640 1090, 1120 960" stroke="url(#gl)" stroke-width="1.2" opacity=".35"/>
+      <!-- درجات صاعدة: "خطوات" -->
+      <g stroke="#17B3A6" stroke-opacity=".13" stroke-width="1.4">
+        <rect x="-20" y="1316" width="64" height="60" rx="10"/>
+        <rect x="54"  y="1294" width="64" height="82" rx="10"/>
+        <rect x="128" y="1272" width="64" height="104" rx="10"/>
+        <rect x="202" y="1250" width="64" height="126" rx="10"/>
+      </g>
+      <g stroke="#8CC63F" stroke-opacity=".14" stroke-width="1.4">
+        <rect x="880"  y="1312" width="52" height="60" rx="9"/>
+        <rect x="942"  y="1292" width="52" height="80" rx="9"/>
+        <rect x="1004" y="1272" width="52" height="100" rx="9"/>
+      </g>
+    </svg>
+  </div>
+
+  <div class="content">
+    <!-- ===== مساحة الشعارات (فارغة) ===== -->
+    <div class="logo-zone"></div>
+
+    <!-- ===== العنوان ===== -->
+    <div class="title">
+      <h1>شراكة <span class="accent">مستدامة</span></h1>
+      <h2>لتمكين الكفاءات الوطنية في قطاع الطاقة</h2>
+      <div class="partners"><span>صندوق تنمية الموارد البشرية</span><i class="sep"></i><span>معهد الطاقة</span></div>
+    </div>
+
+    <!-- ===== صورة توقيع الاتفاقية ===== -->
+    <div class="photo">
+      <div class="placeholder">
+        <svg class="i" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+        <div class="t">مساحة صورة توقيع الاتفاقية</div>
+        <div class="d">952 × 280 px  (1904 × 560 @2x)</div>
+      </div>
+      <div class="shade"></div>
+      <div class="frame"></div>
+    </div>
+
+    <!-- ===== الأرقام الرئيسية ===== -->
+    <div class="kpis">
+      <div class="kpi main">
+        <div class="ic"><svg class="i" viewBox="0 0 24 24"><circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18"/><path d="M7 6h1v4"/><path d="m16.71 13.88.7.71-2.82 2.82"/></svg></div>
+        <div class="pre">أكثر من</div>
+        <div class="num"><b>1.5</b><span>مليار ريال</span></div>
+        <div class="lbl">إجمالي قيمة الاتفاقيات</div>
+      </div>
+      <div class="kpi">
+        <div class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+        <div class="num"><b>10,000</b></div>
+        <div class="lbl">مستفيد ومستفيدة</div>
+      </div>
+      <div class="kpi">
+        <div class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/></svg></div>
+        <div class="num"><b>4</b></div>
+        <div class="lbl">اتفاقيات لدعم التدريب</div>
+      </div>
+    </div>
+
+    <!-- ===== الشراكة بالأرقام ===== -->
+    <div class="timeline">
+      <div class="sec-title">الشراكة بالأرقام</div>
+      <div class="tl-track"><div class="tl-dots"><i></i><i></i><i></i><i class="now"></i></div></div>
+      <div class="ag-grid">
+        <div class="ag">
+          <div class="name">الاتفاقية الأولى</div>
+          <div class="date"><svg class="i" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>أغسطس 2023</div>
+          <hr>
+          <div class="k">القيمة</div>
+          <div class="v"><b>404</b><span>ملايين ريال</span></div>
+          <div class="ben"><span class="k">المستفيدون</span><b>2,500</b></div>
+        </div>
+        <div class="ag">
+          <div class="name">الاتفاقية الثانية</div>
+          <div class="date"><svg class="i" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>سبتمبر 2024</div>
+          <hr>
+          <div class="k">القيمة</div>
+          <div class="v"><b>404</b><span>ملايين ريال</span></div>
+          <div class="ben"><span class="k">المستفيدون</span><b>2,500</b></div>
+        </div>
+        <div class="ag">
+          <div class="name">الاتفاقية الثالثة</div>
+          <div class="date"><svg class="i" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>أغسطس 2025</div>
+          <hr>
+          <div class="k">القيمة</div>
+          <div class="v"><b>386</b><span>مليون ريال</span></div>
+          <div class="ben"><span class="k">المستفيدون</span><b>2,500</b></div>
+        </div>
+        <div class="ag now">
+          <div class="name">الاتفاقية الرابعة</div>
+          <div class="date"><svg class="i" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>ديسمبر 2026</div>
+          <hr>
+          <div class="k">القيمة</div>
+          <div class="v"><b>393</b><span>مليون ريال</span></div>
+          <div class="ben"><span class="k">المستفيدون</span><b>2,500</b></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== الأثر التنموي المستهدف ===== -->
+    <div class="impact">
+      <div class="sec-title">الأثر التنموي المستهدف</div>
+      <div class="im-grid">
+        <div class="im">
+          <div class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M19.439 7.85c-.049.322.059.648.289.878l1.568 1.568c.47.47.706 1.087.706 1.704s-.235 1.233-.706 1.704l-1.611 1.611a.98.98 0 0 1-.837.276c-.47-.07-.802-.48-.968-.925a2.501 2.501 0 1 0-3.214 3.214c.446.166.855.497.925.968a.979.979 0 0 1-.276.837l-1.61 1.61a2.404 2.404 0 0 1-1.705.707 2.402 2.402 0 0 1-1.704-.706l-1.568-1.568a1.026 1.026 0 0 0-.877-.29c-.493.074-.84.504-1.02.968a2.5 2.5 0 1 1-3.237-3.237c.464-.18.894-.527.967-1.02a1.026 1.026 0 0 0-.289-.877l-1.568-1.568A2.402 2.402 0 0 1 1.998 12c0-.617.236-1.234.706-1.704L4.23 8.77c.24-.24.581-.353.917-.303.515.077.877.528 1.073 1.01a2.5 2.5 0 1 0 3.259-3.259c-.482-.196-.933-.558-1.01-1.073-.05-.336.062-.676.303-.917l1.525-1.525A2.402 2.402 0 0 1 12 1.998c.617 0 1.234.236 1.704.706l1.568 1.568c.23.23.556.338.877.29.493-.074.84-.504 1.02-.968a2.5 2.5 0 1 1 3.237 3.237c-.464.18-.894.527-.967 1.02Z"/></svg></div>
+          <h3>مواءمة المهارات</h3>
+          <p>تأهيل الكفاءات الوطنية وفق احتياجات قطاع الطاقة.</p>
+        </div>
+        <div class="im">
+          <div class="ic"><svg class="i" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="7" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg></div>
+          <h3>التمكين المهني</h3>
+          <p>رفع الجاهزية المهنية وتوسيع فرص التوظيف.</p>
+        </div>
+        <div class="im">
+          <div class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><polyline points="16 11 18 13 22 9"/></svg></div>
+          <h3>تعزيز التوطين</h3>
+          <p>دعم توطين الوظائف الفنية واستدامة التوظيف.</p>
+        </div>
+        <div class="im">
+          <div class="ic"><svg class="i" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
+          <h3>تنافسية القطاع</h3>
+          <p>رفد قطاع الطاقة بالكفاءات الوطنية المؤهلة ودعم نموه وتنافسيته.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== التذييل ===== -->
+    <div class="footer"><span>#خطوات_تبدأ_بلقاء</span></div>
+  </div>
+</div>
+
+<script>
+  // وضع العرض: ?mode=guide | clean | hole | bg-only
+  const mode = new URLSearchParams(location.search).get('mode') || 'guide';
+  document.documentElement.classList.add(mode);
+  document.body.classList.add(mode);
+  document.querySelector('.canvas').classList.add(mode);
+
+  // قناع يقصّ مكان الصورة من الخلفية (لنسخة PNG الشفافة)
+  const ph = document.querySelector('.photo').getBoundingClientRect();
+  const r = 28, x = ph.left, y = ph.top, w = ph.width, h = ph.height;
+  const d = `M0 0H1080V1350H0Z M${x+r} ${y}H${x+w-r}A${r} ${r} 0 0 1 ${x+w} ${y+r}V${y+h-r}A${r} ${r} 0 0 1 ${x+w-r} ${y+h}H${x+r}A${r} ${r} 0 0 1 ${x} ${y+h-r}V${y+r}A${r} ${r} 0 0 1 ${x+r} ${y}Z`;
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='1080' height='1350'><path fill-rule='evenodd' fill='#000' d='${d}'/></svg>`;
+  document.documentElement.style.setProperty('--hole-mask', `url("data:image/svg+xml;utf8,${encodeURIComponent(svg)}")`);
+</script>
+</body>
+</html>
