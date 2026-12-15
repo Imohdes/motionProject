@@ -2,7 +2,7 @@
 
 retime_arm.py <video> <rvm_raw> <rvm_fix> <out.mp4> <out_rvm> --idx "0-75,76,78,81,84,87,89-152,..." [--rest 0]
 
---idx   source frames to keep, in output order ("a-b" is an inclusive range).
+--idx   source frames to keep, in output order ("a-b" is an inclusive range; a > b plays backwards).
 --rest  a frame with the arms at rest. Pixels that are person in frame k but not in the rest
         frame are the moving arm/hand. The fix's additions are faded out there, so the
         colour key doesn't leave a light rim around a raised hand. Elsewhere the fixed
@@ -18,7 +18,7 @@ rest = int(sys.argv[sys.argv.index("--rest") + 1]) if "--rest" in sys.argv else 
 idx = []
 for part in spec.split(","):
     if "-" in part:
-        a, b = map(int, part.split("-")); idx += list(range(a, b + 1))
+        a, b = map(int, part.split("-")); idx += list(range(a, b + 1)) if a <= b else list(range(a, b - 1, -1))
     else:
         idx.append(int(part))
 
