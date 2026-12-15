@@ -1,5 +1,6 @@
-"""Farewell/info screen v3: Faris (heading + three glass boxes) -> Noura (heading + line + QR card), one animated
-backdrop, dissolves both ways, seamless loop.  Same compositing as duo_final.py.
+"""Farewell/info screen v3: Faris (heading + three glass boxes) -> Noura (heading + line), one animated backdrop,
+dissolves both ways, seamless loop.  The QR card is fixed at the bottom for the whole loop (never moves or fades);
+each presenter's text is stacked above it.  Same compositing as duo_final.py.
 duo_info.py <bg.png> <out.mp4> --a <vid> <rvm_dir> <ground.png> --b <vid> <rvm_dir> <ground.png>
             --qr <qr_matrix.npy> [--preview k,k]"""
 import sys, os, subprocess
@@ -19,7 +20,7 @@ W, H, FPS, D = 1080, 1920, 24, 20
 
 BG0 = cv2.imread(bg_p).astype(np.float32)
 yy = np.mgrid[0:H, 0:W][0].astype(np.float32)
-g = np.clip((yy - 1000) / 560, 0, 1); g = g * g * (3 - 2 * g)
+g = np.clip((yy - 920) / 560, 0, 1); g = g * g * (3 - 2 * g)
 GRAD = (1 - 0.58 * g)[..., None]
 xx = np.arange(W, dtype=np.float32)[None, :]
 
@@ -37,10 +38,17 @@ def text_layer(text, font, size, xy, anchor="mm", bullet=None):
     xs = np.where(a.max(0) > 0.02)[0]
     return a, xs.min(), xs.max()
 
-SAFE = 96                                                  # side safe margin (px)
+SAFE = 96                                                  # safe margin from the frame edges (px)
 HEAD_SIZE, ITEM_SIZE = 78, 44
-BX0, BX1, BOX_H, BOX_GAP, BOX_TOP, BOX_R = SAFE, W - SAFE, 96, 16, 1222, 26
-HEAD_Y_A, HEAD_Y_B, SUB_Y_B = 1150, 1112, 1190
+MOD, PAD, RAD = 7, 28, 24                                  # QR module size, quiet zone (4 modules), card corner
+n = QR.shape[0]; CS = n * MOD + 2 * PAD
+CARD_TOP = H - SAFE - CS                                   # fixed QR card: centred, bottom safe margin
+CARD_C = (540, CARD_TOP + CS // 2)
+BX0, BX1, BOX_H, BOX_GAP, BOX_R = SAFE, W - SAFE, 84, 14, 24
+BOX_TOP = CARD_TOP - 48 - (3 * BOX_H + 2 * BOX_GAP)         # Faris: three boxes sit just above the card
+HEAD_Y_A = BOX_TOP - 70
+SUB_Y_B = CARD_TOP - 58                                    # Noura: subtitle just above the card, heading above it
+HEAD_Y_B = SUB_Y_B - 82
 
 def fit(text, font, size, maxw):
     while ar_w(text, font, size) > maxw: size -= 2
@@ -81,8 +89,6 @@ def noura_lines():
             (text_layer("امسح الرمز وشاركنا رأيك", ROMAN, 44, (540, SUB_Y_B)), 1.3)]
 
 # ---- QR card (white rounded card, dark navy modules), drawn at 2x then downsampled
-MOD, PAD, RAD = 9, 36, 30
-n = QR.shape[0]; CS = n * MOD + 2 * PAD
 def make_card():
     S = 2
     rgb = Image.new("RGB", (CS * S, CS * S), (255, 255, 255)); al = Image.new("L", (CS * S, CS * S), 0)
@@ -97,21 +103,14 @@ def make_card():
     al = np.array(al.resize((CS, CS), Image.LANCZOS)).astype(np.float32) / 255
     return rgb, al
 CARD_RGB, CARD_A = make_card()
-CARD_C = (540, SUB_Y_B + 62 + (QR.shape[0] * MOD + 2 * PAD) // 2)   # card centre on screen
-CARD_T0, CARD_DUR = 1.9, 0.7
-
-def card_layer(t):
-    """Returns (rgb, alpha, shadow) full-frame for card at time t (Noura clock), or None."""
-    u = (t - CARD_T0) / CARD_DUR
-    if u <= 0: return None
-    u = min(1.0, u); e = 1 - (1 - u) ** 3
-    s = 0.94 + 0.06 * e; dy = 34 * (1 - e)
-    M = np.float32([[s, 0, CARD_C[0] - s * CS / 2], [0, s, CARD_C[1] + dy - s * CS / 2]])
-    flags = cv2.INTER_NEAREST if u >= 1 else cv2.INTER_LINEAR
-    rgb = cv2.warpAffine(CARD_RGB, M, (W, H), flags=flags, borderValue=(0, 0, 0))
-    a = cv2.warpAffine(CARD_A, M, (W, H), flags=cv2.INTER_LINEAR) * e
+def static_card():
+    """Full-frame (rgb, alpha, shadow) of the fixed card: pixel-aligned, identical on every frame."""
+    x0, y0 = CARD_C[0] - CS // 2, CARD_TOP
+    rgb = np.zeros((H, W, 3), np.float32); a = np.zeros((H, W), np.float32)
+    rgb[y0:y0 + CS, x0:x0 + CS] = CARD_RGB; a[y0:y0 + CS, x0:x0 + CS] = CARD_A
     sh = np.roll(cv2.GaussianBlur(a, (0, 0), 22), 14, axis=0) * 0.55
     return rgb, a, sh
+CARD = static_card()
 
 class Person:
     def __init__(self, vid, rdir, ground, lines):
@@ -209,11 +208,8 @@ def render(k):
         frame = frame * (1 - sh[..., None]); frame = frame * (1 - tbox[..., None]) + 255 * tbox[..., None]
     rng = np.random.default_rng(300 + k)
     frame = frame + cv2.GaussianBlur(rng.normal(0, 1.8, (H, W)).astype(np.float32), (0, 0), 0.5)[..., None]
-    if k >= K0 and vis_b > 0:                              # QR card goes on top of the grain: modules stay clean
-        c = card_layer(tb_clock)
-        if c is not None:
-            rgb, ca_, csh = c; ca_ = ca_ * vis_b; csh = csh * vis_b
-            frame = frame * (1 - csh[..., None]); frame = frame * (1 - ca_[..., None]) + rgb * ca_[..., None]
+    rgb, ca_, csh = CARD                                   # fixed QR card on top of the grain: modules stay clean
+    frame = frame * (1 - csh[..., None]); frame = frame * (1 - ca_[..., None]) + rgb * ca_[..., None]
     return np.clip(frame, 0, 255).astype(np.uint8)
 
 if preview:
