@@ -1,6 +1,6 @@
 """Farewell/info screen v3: Faris (heading + three glass boxes) -> Noura (heading + line), one animated backdrop,
-dissolves both ways, seamless loop.  The QR card is fixed at the bottom for the whole loop (never moves or fades);
-each presenter's text is stacked above it.  Same compositing as duo_final.py.
+dissolves both ways, seamless loop.  The QR card shows with Noura only: fixed at the bottom (never moves), it
+fades in and out with her dissolves; each presenter's text is stacked above that card position.  Same compositing as duo_final.py.
 duo_info.py <bg.png> <out.mp4> --a <vid> <rvm_dir> <ground.png> --b <vid> <rvm_dir> <ground.png>
             --qr <qr_matrix.npy> [--preview k,k]"""
 import sys, os, subprocess
@@ -208,8 +208,9 @@ def render(k):
         frame = frame * (1 - sh[..., None]); frame = frame * (1 - tbox[..., None]) + 255 * tbox[..., None]
     rng = np.random.default_rng(300 + k)
     frame = frame + cv2.GaussianBlur(rng.normal(0, 1.8, (H, W)).astype(np.float32), (0, 0), 0.5)[..., None]
-    rgb, ca_, csh = CARD                                   # fixed QR card on top of the grain: modules stay clean
-    frame = frame * (1 - csh[..., None]); frame = frame * (1 - ca_[..., None]) + rgb * ca_[..., None]
+    if k >= K0 and vis_b > 0:                              # QR card: Noura only, fixed in place, fades with her
+        rgb, ca_, csh = CARD; ca_ = ca_ * vis_b; csh = csh * vis_b   # on top of the grain: modules stay clean
+        frame = frame * (1 - csh[..., None]); frame = frame * (1 - ca_[..., None]) + rgb * ca_[..., None]
     return np.clip(frame, 0, 255).astype(np.uint8)
 
 if preview:
