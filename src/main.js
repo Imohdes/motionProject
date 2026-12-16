@@ -23,9 +23,9 @@ const DONE = [T_P + 1.6, T_C + 1.1, T_X + 2.0, T_F + 3.35, T_N + 2.35];
 
 // ------------------------------------------------------------------ layout per format
 const L = PT ? {
-  stage: { x: 540, y: 808, s: 0.9 }, sideK: 1, shift: { phone: 172, col: 172, card: 165, shrink: 0.66 },
-  head: { x: 540, y: 246, w: 1000, fs: 76 },
-  steps: { x: 540, y: 112, gap: 92, d: 54, align: 'center' },
+  stage: { x: 540, y: 772, s: 0.87 }, sideK: 1, shift: { phone: 172, col: 172, card: 165, shrink: 0.66 },
+  head: { x: 540, y: 255, w: 1000, fs: 72 },
+  steps: { x: 540, y: 98, gap: 88, d: 52, align: 'center' },
 } : V ? {
   stage: { x: 540, y: 1062, s: 1.12 }, sideK: 1, shift: { phone: 172, col: 172, card: 165, shrink: 0.66 },
   head: { x: 540, y: 372, w: 1000, fs: 92 },
@@ -261,18 +261,23 @@ if (V) {
   hero.style.width = (1102 * F) + 'px'; place(hero, 540 + (551 - 562.5) * F, 990);
   tagline.style.width = (739 * F * 0.9) + 'px'; place(tagline, 540 + (561.5 - 562.5) * F * 0.9, 410);
   place(cta, 540, 1495); place(ctasub, 540, 1597);
-  if (PT) { // 4:5: same layers, scaled to fit 1350 with free bands top (~0-95) and bottom (~1200-1350)
-    hero.style.width = '820px'; place(hero, 540 + (551 - 562.5) * 820 / 1102, 712);
+  if (PT) { // 4:5: same layers, scaled to sit between the logo bands (top ~0-150, bottom ~1195-1350)
+    hero.style.width = '790px'; place(hero, 540 + (551 - 562.5) * 790 / 1102, 715);
     // the layer no longer reaches the frame edges here, so fade its sides instead of showing a hard cut
     hero.style.webkitMaskImage = hero.style.maskImage = 'linear-gradient(90deg, transparent 0%, #000 24%, #000 80%, transparent 100%)';
-    tagline.style.width = '520px'; place(tagline, 540 + (561.5 - 562.5) * 520 / 739, 232);
-    cta.style.width = '640px'; place(cta, 540, 1140); place(ctasub, 540, 1225);
+    tagline.style.width = '500px'; place(tagline, 540 + (561.5 - 562.5) * 500 / 739, 272);
+    cta.style.width = '620px'; place(cta, 540, 1118); place(ctasub, 540, 1180);
   }
 } else {
   hero.style.width = '1060px'; place(hero, 560, 590); tagline.style.width = '450px'; place(tagline, 1340, 420);
   place(cta, 1340, 740); place(ctasub, 1340, 835);
 }
 const vignette = add(root, `<div id="vignette"></div>`);
+// 4:5 brand frame: logos from the supplied overlay, kept clear of the content (fmt=p&logos=0 renders without them)
+const BRAND = PT && Q.get('logos') !== '0'
+  ? [['teaser/logo.png', 220, 934, 96, -1], ['teaser/logos_bottom.png', 380, 854, 1262, 1], ['teaser/social.png', 230, 150, 1287, 1]]
+    .map(([src, w, x, y, d]) => { const e = add(root, `<img class="a" src="${IMG}${src}" style="width:${w}px">`); place(e, x, y); return { e, d }; })
+  : [];
 
 // ---------- measurements (screen-local, before any transforms)
 const M = {};
@@ -447,6 +452,9 @@ function render(t) {
       if (e.dataset.st !== st) { e.dataset.st = st; e.className = 'sdot a' + (st ? ' ' + st : ''); }
     });
   }
+
+  // ----- brand frame (4:5)
+  { const k = E.o3(P(t, 0.3, 1.1)); BRAND.forEach(b => T(b.e, { o: k, y: (1 - k) * 20 * b.d })); }
 
   // ----- end card (soft cross-fade)
   { const k = E.io3(P(t, END - 0.2, END + 0.9));
