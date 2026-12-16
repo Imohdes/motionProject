@@ -263,6 +263,8 @@ if (V) {
   place(cta, 540, 1495); place(ctasub, 540, 1597);
   if (PT) { // 4:5: same layers, scaled to fit 1350 with free bands top (~0-95) and bottom (~1200-1350)
     hero.style.width = '820px'; place(hero, 540 + (551 - 562.5) * 820 / 1102, 712);
+    // the layer no longer reaches the frame edges here, so fade its sides instead of showing a hard cut
+    hero.style.webkitMaskImage = hero.style.maskImage = 'linear-gradient(90deg, transparent 0%, #000 24%, #000 80%, transparent 100%)';
     tagline.style.width = '520px'; place(tagline, 540 + (561.5 - 562.5) * 520 / 739, 232);
     cta.style.width = '640px'; place(cta, 540, 1140); place(ctasub, 540, 1225);
   }
