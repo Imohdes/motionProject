@@ -1,14 +1,16 @@
 /* لقاءات القصيم 26 — "خطوات تبدأ بلقاء"  (v3: voice-over script order, centred layout)
  * Deterministic motion-graphics composition: every frame is a pure function of time.
- * URL params: fmt=v (1080x1920, default) | fmt=h (1920x1080); t=<seconds> for a still; url=<link>; domain=<host>
+ * URL params: fmt=v (1080x1920, default) | fmt=p (1080x1350, 4:5 feed) | fmt=h (1920x1080); t=<seconds> for a still; url=<link>; domain=<host>
  */
 (() => {
 'use strict';
 const Q = new URLSearchParams(location.search);
-const FMT = Q.get('fmt') === 'h' ? 'h' : 'v';
-const V = FMT === 'v';
+const FMT = ['h', 'p'].includes(Q.get('fmt')) ? Q.get('fmt') : 'v';
+const V = FMT !== 'h';                 // 4:5 reuses the vertical layout, compressed in height
+const PT = FMT === 'p';
 const FPS = 30;
-const W = V ? 1080 : 1920, H = V ? 1920 : 1080;
+const W = V ? 1080 : 1920, H = PT ? 1350 : V ? 1920 : 1080;
+const YS = PT ? H / 1920 : 1;           // vertical remap for background decoration
 const CONFIG = { url: Q.get('url') || '', domain: Q.get('domain') || 'hrdf.org.sa' };
 const IMG = '../assets/img/';
 
@@ -20,7 +22,11 @@ const STEP_END = [T_C, T_X, T_R, T_N, END];
 const DONE = [T_P + 1.6, T_C + 1.1, T_X + 2.0, T_F + 3.35, T_N + 2.35];
 
 // ------------------------------------------------------------------ layout per format
-const L = V ? {
+const L = PT ? {
+  stage: { x: 540, y: 808, s: 0.9 }, sideK: 1, shift: { phone: 172, col: 172, card: 165, shrink: 0.66 },
+  head: { x: 540, y: 246, w: 1000, fs: 76 },
+  steps: { x: 540, y: 112, gap: 92, d: 54, align: 'center' },
+} : V ? {
   stage: { x: 540, y: 1062, s: 1.12 }, sideK: 1, shift: { phone: 172, col: 172, card: 165, shrink: 0.66 },
   head: { x: 540, y: 372, w: 1000, fs: 92 },
   steps: { x: 540, y: 182, gap: 100, d: 60, align: 'center' },
@@ -72,7 +78,7 @@ const CUES = [];
 const cue = (t, type, v = 1) => CUES.push({ t: +t.toFixed(3), type, v });
 
 // ================================================================== BUILD
-document.body.classList.add('fmt-' + FMT);
+document.body.classList.add('fmt-' + FMT); if (PT) document.body.classList.add('fmt-v');
 const root = $('#root');
 root.style.width = W + 'px'; root.style.height = H + 'px';
 
@@ -81,7 +87,7 @@ const bg = add(root, `<div style="position:absolute;inset:0"></div>`);
 const bgbase = add(bg, `<div id="bgbase"></div>`);
 const BLOBS = [];
 const STREAKS = (V ? [[180, 260, 760, 0], [860, 520, 520, 1], [300, 1380, 640, 2]] : [[300, 160, 900, 0], [1500, 260, 600, 1], [700, 900, 700, 2]])
-  .map(([x, y, w, i]) => { const e = add(bg, `<div class="streak a"></div>`); e.style.width = w + 'px'; place(e, x, y); return { e, ph: i * 2.1, w }; });
+  .map(([x, y, w, i]) => { const e = add(bg, `<div class="streak a"></div>`); e.style.width = w + 'px'; place(e, x, y * YS); return { e, ph: i * 2.1, w }; });
 const SHAPE_SVG = {
   cross: c => `<svg viewBox="0 0 100 100"><path d="M34 4H66V34H96V66H66V96H34V66H4V34H34Z" fill="none" stroke="${c}" stroke-width="6" stroke-linejoin="round"/></svg>`,
   tri: c => `<svg viewBox="0 0 100 100"><path d="M50 10L92 84H8Z" fill="none" stroke="${c}" stroke-width="6" stroke-linejoin="round"/></svg>`,
@@ -97,7 +103,7 @@ const shapes = [];
   spots.forEach(([x, y, sz, k, c], i) => {
     const e = add(bg, `<div class="shape a">${SHAPE_SVG[k](c)}</div>`);
     e.style.width = e.style.height = sz + 'px'; e.style.filter = `drop-shadow(0 0 6px ${c}) drop-shadow(0 0 14px ${c})`;
-    place(e, x, y); shapes.push({ e, ph: r() * 6.28, rs: (r() - 0.5) * 18, r0: k === 'cross' ? 0 : r() * 360, op: 0.7 + r() * 0.25, d: i * 0.08 });
+    place(e, x, y * YS); shapes.push({ e, ph: r() * 6.28, rs: (r() - 0.5) * 18, r0: k === 'cross' ? 0 : r() * 360, op: 0.7 + r() * 0.25, d: i * 0.08 });
   });
 }
 const grain = add(root, `<canvas id="grain"></canvas>`);
@@ -245,8 +251,8 @@ const endcard = add(root, `<div id="endcard"><div id="endbg"></div></div>`);
 const hero = add(endcard, `<img id="hero" class="a" src="${IMG}${V ? 'end_hero.png' : 'hero.png'}">`);
 const tagline = add(endcard, `<img id="tagline" class="a" src="${IMG}${V ? 'end_tagline.png' : 'tagline.png'}">`);
 const cta = add(endcard, `<div id="cta" class="a">سجّل الآن</div>`);
-const ctasub = add(endcard, `<div id="ctasub" class="a">${CONFIG.url || 'التسجيل إلكتروني • بدون أوراق'}</div>`);
-if (CONFIG.url) ctasub.style.direction = 'ltr';
+const ctasub = add(endcard, `<div id="ctasub" class="a">${CONFIG.url}</div>`);
+if (CONFIG.url) ctasub.style.direction = 'ltr'; else ctasub.style.visibility = 'hidden';
 const endbg = $('#endbg', endcard);
 if (V) {
   // source art is 1125x2000 → frame scale 0.96; free bands kept at the top (~0-240) and bottom (~1650-1920) for logos
@@ -255,6 +261,11 @@ if (V) {
   hero.style.width = (1102 * F) + 'px'; place(hero, 540 + (551 - 562.5) * F, 990);
   tagline.style.width = (739 * F * 0.9) + 'px'; place(tagline, 540 + (561.5 - 562.5) * F * 0.9, 410);
   place(cta, 540, 1495); place(ctasub, 540, 1597);
+  if (PT) { // 4:5: same layers, scaled to fit 1350 with free bands top (~0-95) and bottom (~1200-1350)
+    hero.style.width = '820px'; place(hero, 540 + (551 - 562.5) * 820 / 1102, 712);
+    tagline.style.width = '520px'; place(tagline, 540 + (561.5 - 562.5) * 520 / 739, 232);
+    cta.style.width = '640px'; place(cta, 540, 1140); place(ctasub, 540, 1225);
+  }
 } else {
   hero.style.width = '1060px'; place(hero, 560, 590); tagline.style.width = '450px'; place(tagline, 1340, 420);
   place(cta, 1340, 740); place(ctasub, 1340, 835);

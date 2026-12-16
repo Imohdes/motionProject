@@ -1,5 +1,5 @@
 // Render the composition to MP4.
-//   node scripts/render.mjs [v|h] [--workers 3] [--url https://...] [--comp name] [--audio-only]
+//   node scripts/render.mjs [v|h|p] [--workers 3] [--url https://...] [--comp name] [--audio-only]
 // Each worker renders a contiguous chunk of frames into its own H.264 segment; the segments are
 // then concatenated losslessly and muxed with the synthesised soundtrack (scripts/audio.py).
 import { createRequire } from 'node:module';
@@ -12,7 +12,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; };
 const opt0 = opt;
-const fmt = args.find(a => a === 'v' || a === 'h') || 'v';
+const fmt = args.find(a => a === 'v' || a === 'h' || a === 'p') || 'v';
 const COMPNAME = opt0('comp', 'register');
 
 const WORKERS = +opt('workers', 3);
@@ -28,7 +28,7 @@ const pageUrl = COMPNAME !== 'register' ? `${url}/src/${COMPNAME}.html?x=1${opt(
 const browser = await chromium.launch({ args: ['--force-color-profile=srgb'] });
 
 async function openPage() {
-  const W = fmt === 'v' ? 1080 : 1920, H = fmt === 'v' ? 1920 : 1080;
+  const W = fmt === 'h' ? 1920 : 1080, H = fmt === 'h' ? 1080 : fmt === 'p' ? 1350 : 1920;
   const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
   page.on('pageerror', e => console.error('[pageerror]', e.message));
   await page.goto(pageUrl);
@@ -41,7 +41,7 @@ const COMP = await probe.evaluate(() => ({ ...window.COMP }));
 await probe.close();
 console.log(`rendering ${fmt} ${COMP.W}x${COMP.H} ${COMP.frames} frames @${COMP.FPS}fps with ${WORKERS} workers`);
 writeFileSync(`${TMP}/cues.json`, JSON.stringify({ cues: COMP.CUES, marks: COMP.MARKS }));
-const name = `qassim26_${COMPNAME}_${fmt === 'v' ? '9x16' : '16x9'}.mp4`;
+const name = `qassim26_${COMPNAME}_${{ v: '9x16', h: '16x9', p: '4x5' }[fmt]}.mp4`;
 if (args.includes('--audio-only')) {
   // re-synthesise the soundtrack and remux it onto the existing render (video stream copied)
   await browser.close(); srv.close();
