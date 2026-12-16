@@ -27,6 +27,14 @@
       radial-gradient(230px 170px at 44% 112%, rgba(116,209,173,.95) 0%, rgba(116,209,173,.4) 40%, transparent 72%),
       linear-gradient(90deg, #0D7FA0 0%, #005C92 55%, #004E82 100%);
   }
+  /* زجاجي شفاف (مثل بوكسات لقاءات): الخلفية تبان من وراه */
+  .glass .box {
+    background: linear-gradient(160deg, rgba(255,255,255,.24) 0%, rgba(232,240,250,.14) 100%);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.22);
+  }
+  .glass .box::after { background: linear-gradient(180deg, rgba(255,255,255,.06), transparent 40%); }
+  .glass .num, .glass .l1, .glass .l2, .glass .icon svg { filter: drop-shadow(0 1px 6px rgba(0,40,80,.12)); }
+
   /* تدرّج من خلفية هوية لقاءات نفسها */
   .g-img .box {
     background:
