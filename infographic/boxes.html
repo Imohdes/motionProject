@@ -9,49 +9,60 @@
   @font-face { font-family: "Plex Ar"; font-weight: 400; src: url("fonts/IBMPlexSansArabic-400.ttf"); }
   @font-face { font-family: "Plex Ar"; font-weight: 700; src: url("fonts/IBMPlexSansArabic-700.ttf"); }
 
-  :root { --teal-lt: #8FE3C2; --muted: rgba(255,255,255,.80); }
+  /* ألوان هوية لقاءات (نفس الانفوجرافيك) */
+  :root { --blue: #005283; --green: #00A965; --mint: #8FE3C2; --orange: #DC7F36; --muted: rgba(255,255,255,.82); }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { background: transparent; }
   body { font-family: "SST Ar", "Plex Ar", sans-serif; color: #fff; -webkit-font-smoothing: antialiased;
          padding: 20px; display: flex; flex-direction: column; gap: 20px; align-items: flex-start; }
 
-  /* نفس أسلوب بطاقات الأرقام في الانفوجرافيك */
   .box {
-    position: relative; width: 466px; height: 156px; border-radius: 22px; padding: 20px 24px 18px;
-    background: linear-gradient(160deg, #0A5A93, #004371);
-    box-shadow: inset 0 0 0 1px rgba(255,255,255,.22);
-    display: flex; flex-direction: column; justify-content: flex-end;
+    position: relative; width: 466px; height: 190px; border-radius: 26px; overflow: hidden;
+    padding: 0 26px; display: flex; align-items: center; gap: 22px;
+    background:
+      radial-gradient(230px 170px at -6% 112%, rgba(240,146,66,.85), rgba(240,146,66,.35) 45%, transparent 72%),   /* برتقالي لقاءات */
+      radial-gradient(260px 200px at 14% -12%, rgba(0,169,101,.62), transparent 70%),    /* أخضر لقاءات */
+      radial-gradient(200px 160px at 34% 120%, rgba(143,227,194,.30), transparent 70%),  /* نعناعي */
+      linear-gradient(150deg, #0B5E98 0%, #004C80 50%, #003C67 100%);
+    box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.24);
   }
-  .ic { position: absolute; top: 18px; left: 20px; width: 44px; height: 44px; border-radius: 12px;
-        display: grid; place-items: center; background: rgba(255,255,255,.10); }
-  .ic svg { width: 24px; height: 24px; fill: none; stroke: var(--teal-lt); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-  .num { font-size: 54px; font-weight: 700; line-height: 1; letter-spacing: -.5px; }
-  .l1 { margin-top: 10px; font-size: 20px; font-weight: 700; line-height: 1.35; }
-  .l2 { font-size: 17px; font-weight: 400; line-height: 1.4; color: var(--muted); }
+  /* لمعة خفيفة أعلى البوكس */
+  .box::before { content: ""; position: absolute; inset: 0; border-radius: 26px; pointer-events: none;
+    background: linear-gradient(180deg, rgba(255,255,255,.10), transparent 40%); }
+
+  .tile {
+    position: relative; flex: none; width: 124px; height: 124px; border-radius: 32px;
+    display: grid; place-items: center;
+    box-shadow: 0 12px 26px rgba(0,28,56,.40), inset 0 0 0 1.5px rgba(255,255,255,.30);
+  }
+  .tile.green  { background: linear-gradient(145deg, #3DD79A 0%, #00A965 55%, #008551 100%); }
+  .tile.orange { background: linear-gradient(145deg, #F2A35C 0%, #DC7F36 55%, #BD6423 100%); }
+  .tile svg { width: 68px; height: 68px; fill: none; stroke: #fff; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+  .txt { position: relative; }
+  .num { font-size: 66px; font-weight: 700; line-height: 1; letter-spacing: -.5px; }
+  .l1 { margin-top: 10px; font-size: 22px; font-weight: 700; line-height: 1.3; }
+  .l2 { margin-top: 2px; font-size: 18px; font-weight: 400; line-height: 1.35; color: var(--muted); }
 </style>
 </head>
 <body>
 
   <div class="box" id="box-2500">
-    <div class="ic"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
-    <div class="num">2,500</div>
-    <div class="l1">باحث وباحثة عن عمل</div>
-    <div class="l2">مستهدفون بالتأهيل والتوظيف</div>
+    <div class="tile green"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+    <div class="txt">
+      <div class="num">2,500</div>
+      <div class="l1">باحث وباحثة عن عمل</div>
+      <div class="l2">مستهدفون بالتأهيل والتوظيف</div>
+    </div>
   </div>
 
   <div class="box" id="box-100">
-    <div class="ic"><svg viewBox="0 0 24 24"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg></div>
-    <div class="num">100</div>
-    <div class="l1">مقعدًا تدريبيًا</div>
-    <div class="l2">لأبناء وبنات منطقة القصيم</div>
-  </div>
-
-  <!-- بديل مصحّح لغويًا: بعد المئة يأتي التمييز مفردًا مجرورًا -->
-  <div class="box" id="box-100-alt">
-    <div class="ic"><svg viewBox="0 0 24 24"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg></div>
-    <div class="num">100</div>
-    <div class="l1">مقعد تدريبي</div>
-    <div class="l2">لأبناء وبنات منطقة القصيم</div>
+    <div class="tile orange"><svg viewBox="0 0 24 24"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg></div>
+    <div class="txt">
+      <div class="num">100</div>
+      <div class="l1">مقعدًا تدريبيًا</div>
+      <div class="l2">لأبناء وبنات منطقة القصيم</div>
+    </div>
   </div>
 
 </body>
