@@ -19,6 +19,20 @@
     position: relative; width: 466px; height: 200px; border-radius: 24px; overflow: hidden;
     background: linear-gradient(135deg, #DC8B4D 0%, #D07B3F 45%, #B8622F 100%);
   }
+  /* تدرّج ألوان لقاءات (مبني من ألوان الهوية) */
+  .g-css .box {
+    background:
+      radial-gradient(250px 210px at -2% 104%, #E8873A 0%, rgba(232,135,58,.55) 38%, transparent 72%),
+      radial-gradient(300px 230px at 26% -6%, #00A965 0%, rgba(0,169,101,.55) 40%, transparent 74%),
+      radial-gradient(230px 170px at 44% 112%, rgba(116,209,173,.95) 0%, rgba(116,209,173,.4) 40%, transparent 72%),
+      linear-gradient(90deg, #0D7FA0 0%, #005C92 55%, #004E82 100%);
+  }
+  /* تدرّج من خلفية هوية لقاءات نفسها */
+  .g-img .box {
+    background:
+      linear-gradient(to left, rgba(0,70,125,.55) 0%, rgba(0,70,125,.25) 45%, transparent 70%),
+      url("assets/liqaat-bg.jpg") 0 -405px / 466px auto no-repeat;
+  }
   .box::after { content: ""; position: absolute; inset: 0; border-radius: 24px; pointer-events: none;
     background: linear-gradient(180deg, rgba(255,255,255,.08), transparent 45%); }
 
