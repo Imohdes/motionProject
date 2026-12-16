@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>بوكسات إضافية – انفوجرافيك معهد الطاقة</title>
+<style>
+  @font-face { font-family: "SST Ar"; font-weight: 400; src: url("assets/SSTArabic-Roman.ttf"); }
+  @font-face { font-family: "SST Ar"; font-weight: 700; src: url("assets/SSTArabic-Bold.ttf"); }
+  @font-face { font-family: "Plex Ar"; font-weight: 400; src: url("fonts/IBMPlexSansArabic-400.ttf"); }
+  @font-face { font-family: "Plex Ar"; font-weight: 700; src: url("fonts/IBMPlexSansArabic-700.ttf"); }
+
+  :root { --teal-lt: #8FE3C2; --muted: rgba(255,255,255,.80); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: transparent; }
+  body { font-family: "SST Ar", "Plex Ar", sans-serif; color: #fff; -webkit-font-smoothing: antialiased;
+         padding: 20px; display: flex; flex-direction: column; gap: 20px; align-items: flex-start; }
+
+  /* نفس أسلوب بطاقات الأرقام في الانفوجرافيك */
+  .box {
+    position: relative; width: 466px; height: 156px; border-radius: 22px; padding: 20px 24px 18px;
+    background: linear-gradient(160deg, #0A5A93, #004371);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.22);
+    display: flex; flex-direction: column; justify-content: flex-end;
+  }
+  .ic { position: absolute; top: 18px; left: 20px; width: 44px; height: 44px; border-radius: 12px;
+        display: grid; place-items: center; background: rgba(255,255,255,.10); }
+  .ic svg { width: 24px; height: 24px; fill: none; stroke: var(--teal-lt); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .num { font-size: 54px; font-weight: 700; line-height: 1; letter-spacing: -.5px; }
+  .l1 { margin-top: 10px; font-size: 20px; font-weight: 700; line-height: 1.35; }
+  .l2 { font-size: 17px; font-weight: 400; line-height: 1.4; color: var(--muted); }
+</style>
+</head>
+<body>
+
+  <div class="box" id="box-2500">
+    <div class="ic"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+    <div class="num">2,500</div>
+    <div class="l1">باحث وباحثة عن عمل</div>
+    <div class="l2">مستهدفون بالتأهيل والتوظيف</div>
+  </div>
+
+  <div class="box" id="box-100">
+    <div class="ic"><svg viewBox="0 0 24 24"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg></div>
+    <div class="num">100</div>
+    <div class="l1">مقعدًا تدريبيًا</div>
+    <div class="l2">لأبناء وبنات منطقة القصيم</div>
+  </div>
+
+  <!-- بديل مصحّح لغويًا: بعد المئة يأتي التمييز مفردًا مجرورًا -->
+  <div class="box" id="box-100-alt">
+    <div class="ic"><svg viewBox="0 0 24 24"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg></div>
+    <div class="num">100</div>
+    <div class="l1">مقعد تدريبي</div>
+    <div class="l2">لأبناء وبنات منطقة القصيم</div>
+  </div>
+
+</body>
+</html>
