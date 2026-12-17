@@ -1,0 +1,226 @@
+"""Floating-island scenes on the Liqaat backgrounds, sky removed, empty space on top for text.
+
+For each scene (placement in SCENES below):
+  1. the scene image (source/scenes/<name>.jpg) and its sky mask (<name>_sky.png)
+  2. matte: sky removed (mask refined by closed-form matting), the old blue/green gradient
+     under the island keyed out, soft fade at the sides
+  3. the island is scaled and placed in the lower part of the official background,
+     leaving the top free for text
+  4. a few graphic elements from the identity PDFs (source/elements)
+  5. export: final PNG + JPG, separate PNG layers and a layered PSD
+
+  python scripts/build_scenes.py              # all four
+  python scripts/build_scenes.py metro        # one
+"""
+import os
+import sys
+
+import cv2
+import numpy as np
+from PIL import Image
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
+from build import (BACKGROUNDS, blur, hexrgb, load, over, screen, smoothstep,  # noqa: E402
+                   sprite_layer, to8)
+import layout  # noqa: E402
+
+SCENES_DIR = os.path.join(ROOT, "source", "scenes")
+OUT = os.path.join(ROOT, "output", "scenes")
+
+# holes: sky seen through a building (the Kingdom Centre arch), polygons in the scene image.
+# island: rough centre x and bottom y of the island in the scene image (px), for the matte.
+# scale: island size on the canvas. The island's underside lands at BOTTOM_AT, so all the
+# space above it stays free for text.
+# elements: (sprite, centre x, centre y, scale, opacity) on the canvas.
+BOTTOM_AT = 1790
+SCENES = [
+    dict(name="construction_worker", size="1200x2000", people=True, scale=1.0,
+         island=(800, 1345),
+         elements=[("id_05", 100, 1010, 0.40, 1.0), ("ph_09", 1100, 930, 0.46, 1.0),
+                   ("id_04", 1115, 1880, 0.36, 1.0)]),
+    dict(name="hospital", size="1200x2000", people=False, scale=0.98,
+         island=(780, 1270),
+         elements=[("id_05", 1095, 1110, 0.40, 1.0), ("ph_09", 110, 1060, 0.46, 1.0),
+                   ("id_04", 90, 1880, 0.36, 1.0)]),
+    dict(name="skyline_woman", size="1341x2000", people=True, scale=1.08,
+         island=(790, 1295),
+         holes=[[(945, 438), (1015, 438), (1000, 505), (982, 540), (975, 540), (960, 505)]],
+         elements=[("id_05", 110, 1000, 0.44, 1.0), ("ph_09", 1235, 920, 0.5, 1.0),
+                   ("id_04", 1245, 1880, 0.38, 1.0)]),
+    dict(name="metro", size="1341x2000", people=False, scale=1.1,
+         island=(810, 1305),
+         holes=[[(938, 430), (1010, 430), (1000, 495), (985, 535), (975, 535), (957, 495)]],
+         elements=[("id_05", 1235, 1000, 0.44, 1.0), ("ph_09", 110, 930, 0.5, 1.0),
+                   ("id_04", 100, 1880, 0.38, 1.0)]),
+]
+
+
+def clean_sky(sky):
+    """SAM masks carry a few px of junk on the frame border; the top is always sky."""
+    sky = sky.copy()
+    sky[:16] = 1
+    sky[:, :8] = sky[:, 8:9]
+    sky[:, -8:] = sky[:, -9:-8]
+    # Drop tiny non-sky specks (bits of cloud).
+    solid = (sky < 0.5).astype(np.uint8)
+    n, lab, stats, _ = cv2.connectedComponentsWithStats(solid, 8)
+    for i in range(1, n):
+        if stats[i, cv2.CC_STAT_AREA] < 5000:
+            sky[lab == i] = 1
+    return sky
+
+
+def island_body(img):
+    """The island itself is busy (trees, roads, rocks); the old gradient and fog under it
+    are smooth. Texture finds the island's underside."""
+    g = cv2.cvtColor(img, cv2.COLOR_RGB2GRAY)
+    m = blur(g, 4)
+    sd = np.sqrt(np.clip(blur(g * g, 4) - m * m, 0, None))
+    d = blur(sd, 6) / 0.06
+    body = (smoothstep(0.35, 0.8, d) > 0.5).astype(np.uint8)
+    k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (41, 41))
+    body = cv2.morphologyEx(body, cv2.MORPH_CLOSE, k)
+    # Fill holes (smooth fog pockets inside the island).
+    h, w = body.shape
+    ff = body.copy()
+    cv2.floodFill(ff, np.zeros((h + 2, w + 2), np.uint8), (0, h - 1), 1)
+    body = body | (1 - ff)
+    body = cv2.morphologyEx(body, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (15, 15)))
+    n, lab, stats, _ = cv2.connectedComponentsWithStats(body, 8)
+    for i in range(1, n):
+        if stats[i, cv2.CC_STAT_AREA] < 20000:
+            body[lab == i] = 0
+    return blur(body.astype(np.float32), 7)
+
+
+def sky_matte(img, sky, holes):
+    """Closed-form matting on a trimap built from the (loose) SAM sky mask."""
+    from pymatting import estimate_alpha_cf
+    non = (sky < 0.5).astype(np.uint8)
+    for poly in holes:
+        cv2.fillPoly(non, [np.int32(poly)], 0)
+    ell = lambda r: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (r, r))
+    tri = np.full(non.shape, 0.5)
+    tri[cv2.erode(non, ell(31)) == 1] = 1
+    tri[cv2.erode(1 - non, ell(15)) == 1] = 0
+    for poly in holes:  # the arch: definite sky in the middle, edges left to the matting
+        m = np.zeros_like(non)
+        cv2.fillPoly(m, [np.int32(poly)], 1)
+        tri[cv2.dilate(m, ell(13)) == 1] = 0.5
+        tri[cv2.erode(m, ell(9)) == 1] = 0
+    rows = np.flatnonzero((tri == 0.5).any(axis=1))
+    y0, y1 = max(0, rows[0] - 20), min(tri.shape[0], rows[-1] + 20)
+    a = tri.copy()
+    a[y0:y1] = estimate_alpha_cf(img[y0:y1].astype(np.float64), tri[y0:y1])
+    return np.clip(a, 0, 1).astype(np.float32)
+
+
+def matte(img, sky, island, holes=()):
+    h, w = sky.shape
+    cx, bottom = island
+    obj = sky_matte(img, clean_sky(sky), holes)
+
+    ys = np.arange(h, dtype=np.float32)[:, None]
+    xs = np.arange(w, dtype=np.float32)[None, :]
+    # Below the horizon only the island body stays (the old gradient and fog go).
+    band = smoothstep(bottom - 430, bottom - 250, ys)
+    low = (1 - band) + band * island_body(img)
+    sides = smoothstep(0, 260, xs) * smoothstep(0, 260, w - xs)
+    ell = ((xs - cx) / (w * 0.5)) ** 2 + np.clip((ys - (bottom - 330)) / 420, 0, None) ** 2
+    shape = 1 - smoothstep(0.75, 1.0, ell)
+    a = obj * low * sides * shape
+    return np.clip(a, 0, 1).astype(np.float32)
+
+
+def decontaminate(img, a):
+    """Pull the old sky/gradient colour out of the soft edge pixels."""
+    from pymatting import estimate_foreground_ml
+    fg = estimate_foreground_ml(img.astype(np.float64), a.astype(np.float64))
+    return np.clip(fg, 0, 1).astype(np.float32)
+
+
+def place(arr, scale, dx, dy, w, h):
+    sh, sw = arr.shape[:2]
+    m = np.float32([[scale, 0, dx], [0, scale, dy]])
+    return cv2.warpAffine(arr, m, (w, h), flags=cv2.INTER_AREA if scale < 1 else cv2.INTER_CUBIC,
+                          borderMode=cv2.BORDER_CONSTANT, borderValue=0)
+
+
+def build(s):
+    name, size = s["name"], layout.SIZES[s["size"]]
+    w, h = size["w"], size["h"]
+    bg = load(os.path.join(BACKGROUNDS, size["background"]), "RGB")
+    rng = np.random.default_rng(sum(name.encode()))
+
+    img = load(os.path.join(SCENES_DIR, name + ".jpg"), "RGB")
+    sky = load(os.path.join(SCENES_DIR, name + "_sky.png"), "L")
+    a_src = matte(img, sky, s["island"], s.get("holes", ()))
+    fg_src = decontaminate(img, a_src)
+
+    # Island centre and underside, measured on the matte.
+    solid = a_src > 0.5
+    rows = np.flatnonzero(solid.sum(axis=1) > 40)
+    bot_src = rows[-1]
+    cols = np.flatnonzero(solid[bot_src - 260:bot_src - 40].any(axis=0))
+    cx_src = (cols[0] + cols[-1]) / 2
+    sc = s["scale"]
+    dx = w / 2 - cx_src * sc
+    dy = BOTTOM_AT - bot_src * sc
+    fg = np.clip(place(fg_src, sc, dx, dy, w, h), 0, 1)
+    a = np.clip(place(a_src, sc, dx, dy, w, h), 0, 1)
+
+    # Soft light behind the island so it sits in the scene.
+    base = screen(bg, hexrgb("#ffdc96") * blur(a, 60)[..., None], 0.22)
+    base = screen(base, hexrgb("#9ff3d2") * blur(a, 160)[..., None], 0.14)
+
+    # Mist under the island in the background's own colours (as in the references).
+    ys = np.arange(h, dtype=np.float32)[:, None]
+    under = a * smoothstep(BOTTOM_AT - 300, BOTTOM_AT - 40, ys)
+    mist_a = np.clip(blur(under, 28) * 0.5 + blur(under, 80) * 0.45, 0, 0.6).astype(np.float32)
+    mist_rgb = (blur(bg, 60) * 0.65 + 0.35).astype(np.float32)
+
+    el_rgb, el_a = sprite_layer(w, h, s["elements"])
+    comp, comp_a = over(base, np.ones((h, w), np.float32), el_rgb, el_a)
+    comp, comp_a = over(comp, comp_a, fg, a)
+    comp, comp_a = over(comp, comp_a, mist_rgb, mist_a)
+    comp = np.clip(comp + rng.normal(0, 0.007, (h, w, 1)).astype(np.float32), 0, 1)
+
+    out_dir = os.path.join(OUT, s["size"])
+    lay = os.path.join(out_dir, "layers", name)
+    os.makedirs(lay, exist_ok=True)
+    stem = f"{name}_liqaat_{s['size']}"
+    final = Image.fromarray(to8(comp))
+    final.save(os.path.join(out_dir, stem + ".png"), optimize=True)
+    final.save(os.path.join(out_dir, stem + ".jpg"), quality=95, subsampling=0)
+
+    layers = [
+        ("Background", Image.fromarray(to8(base)).convert("RGBA")),
+        ("Elements", Image.fromarray(np.dstack([to8(el_rgb), to8(el_a)]), "RGBA")),
+        ("Scene", Image.fromarray(np.dstack([to8(fg), to8(a)]), "RGBA")),
+        ("Mist", Image.fromarray(np.dstack([to8(mist_rgb), to8(mist_a)]), "RGBA")),
+    ]
+    for i, (label, im) in enumerate(layers, 1):
+        im.save(os.path.join(lay, f"{i}_{label.lower()}.png"), optimize=True)
+    try:
+        from psd_tools import PSDImage
+        from psd_tools.api.layers import PixelLayer
+        psd = PSDImage.new("RGB", (w, h))
+        for label, im in layers:
+            psd.append(PixelLayer.frompil(im, psd, label))
+        psd.save(os.path.join(out_dir, stem + "_layers.psd"))
+    except Exception as e:  # PSD is a bonus; PNG layers are always written
+        print("PSD export skipped:", e)
+    print("built", name, s["size"], "content top", round(dy + rows[0] * sc))
+
+
+def main():
+    only = sys.argv[1:]
+    for s in SCENES:
+        if only and not any(s["name"].startswith(o) for o in only):
+            continue
+        build(s)
+
+
+if __name__ == "__main__":
+    main()

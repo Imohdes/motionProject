@@ -1,6 +1,7 @@
 numpy
-pillow
 opencv-python-headless
-psd-tools
-rembg[cpu]
 pikepdf
+pillow
+psd-tools
+pymatting
+rembg[cpu]

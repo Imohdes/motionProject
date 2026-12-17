@@ -27,3 +27,25 @@ python scripts/build.py            # element positions: scripts/layout.py
 ```
 
 `scripts/make_masks.py` recreates the person masks. `scripts/pdf_strip_background.py` removes the background from an identity PDF, so its elements can be rendered on their own with `pdftocairo -transp`.
+
+## Floating-island scenes (`output/scenes/<size>/`)
+
+Four scenes in the style of the island references, on the same two Liqaat backgrounds,
+with the sky removed so the top of each image is free for text:
+
+| Size | With people | Without people |
+|------|-------------|----------------|
+| 1200x2000 | `construction_worker` | `hospital` |
+| 1341x2000 | `skyline_woman` | `metro` |
+
+- `source/scenes/<name>.jpg`: the scene image. For `hospital` and `metro` the person was
+  removed from the reference with an image edit; the other two are the references as is.
+- `source/scenes/<name>_sky.png`: sky mask (SAM). The build refines it with closed-form
+  matting, keys out the old gradient under the island, and adds a soft mist.
+- Each scene has a final PNG + JPG, a layered PSD (background, elements, scene, mist) and the
+  same layers as PNGs in `layers/<name>/`.
+
+```bash
+python scripts/build_scenes.py            # all four
+python scripts/build_scenes.py metro      # one
+```
