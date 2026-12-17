@@ -1,15 +1,16 @@
 """Rebuild the four people photos in the Liqaat Al-Qassim 26 identity.
 
-Steps for each photo:
+For each photo (placement in scripts/layout.py):
   1. person mask (source/masks, made by scripts/make_masks.py; recreated if missing)
-  2. clean cut-out: background colour removed from the edges, soft fade where the
-     old ribbons crossed the bodies
-  3. Liqaat background and front elements (scripts/liqaat_svg.py, rendered by Chromium)
-  4. composite: halo, two-tone rim light, light wrap, haze, grain
-  5. export: final PNG + JPG, separate layers (PNG) and a layered PSD
+  2. clean cut-out: old background colour removed from the edges, soft fade where the
+     old ribbons crossed the bodies. The people are not resized or recoloured.
+  3. the official Liqaat background for the canvas size (source/background), used as is
+  4. light rays and graphic elements cut from the identity PDFs (source/elements)
+  5. composite: warm glow behind the people, edge light, haze, grain
+  6. export: final PNG + JPG, separate PNG layers and a layered PSD
 
-Run with the venv that has numpy, opencv-python-headless, pillow, psd-tools (and rembg):
-  python scripts/build.py
+  python scripts/build.py            # all four
+  python scripts/build.py 03         # one
 """
 import os
 import subprocess
@@ -21,12 +22,13 @@ from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
-import liqaat_svg as L  # noqa: E402
+import layout  # noqa: E402
 
 SRC = os.path.join(ROOT, "source", "people")
 MASKS = os.path.join(ROOT, "source", "masks")
+BACKGROUNDS = os.path.join(ROOT, "source", "background")
+ELEMENTS = os.path.join(ROOT, "source", "elements")
 OUT = os.path.join(ROOT, "output")
-BUILD = os.path.join(ROOT, "build")
 
 
 def blur(a, sigma):
@@ -45,6 +47,65 @@ def screen(base, layer, amount):
 def hexrgb(h):
     h = h.lstrip("#")
     return np.array([int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)], np.float32)
+
+
+def load(path, mode="RGBA"):
+    return np.asarray(Image.open(path).convert(mode), np.float32) / 255
+
+
+def to8(x):
+    return (np.clip(x, 0, 1) * 255 + 0.5).astype(np.uint8)
+
+
+def over(dst_rgb, dst_a, src_rgb, src_a):
+    """Porter-Duff 'over' on straight-alpha layers."""
+    out_a = src_a + dst_a * (1 - src_a)
+    num = src_rgb * src_a[..., None] + dst_rgb * (dst_a * (1 - src_a))[..., None]
+    out_rgb = np.where(out_a[..., None] > 1e-6, num / np.maximum(out_a, 1e-6)[..., None], 0)
+    return out_rgb, out_a
+
+
+def sprite_layer(w, h, items):
+    """Place element sprites (centre, scale, opacity) on a transparent layer."""
+    rgb = np.zeros((h, w, 3), np.float32)
+    a = np.zeros((h, w), np.float32)
+    for name, cx, cy, scale, opacity in items:
+        sp = load(os.path.join(ELEMENTS, name + ".png"))
+        sh, sw = sp.shape[:2]
+        nw, nh = max(1, round(sw * scale)), max(1, round(sh * scale))
+        interp = cv2.INTER_AREA if scale < 1 else cv2.INTER_CUBIC
+        sp = np.clip(cv2.resize(sp, (nw, nh), interpolation=interp), 0, 1)
+        x0, y0 = round(cx - nw / 2), round(cy - nh / 2)
+        xa, ya, xb, yb = max(0, x0), max(0, y0), min(w, x0 + nw), min(h, y0 + nh)
+        if xa >= xb or ya >= yb:
+            continue
+        piece = sp[ya - y0:yb - y0, xa - x0:xb - x0]
+        r, al = over(rgb[ya:yb, xa:xb], a[ya:yb, xa:xb], piece[..., :3], piece[..., 3] * opacity)
+        rgb[ya:yb, xa:xb], a[ya:yb, xa:xb] = r, al
+    return rgb, a
+
+
+def rays_layer(w, h):
+    name, opacity = layout.RAYS
+    sp = load(os.path.join(ELEMENTS, name + ".png"))
+    scale = w / sp.shape[1]
+    nh = round(sp.shape[0] * scale)
+    sp = np.clip(cv2.resize(sp, (w, nh), interpolation=cv2.INTER_AREA), 0, 1)
+    rgb = np.zeros((h, w, 3), np.float32)
+    a = np.zeros((h, w), np.float32)
+    n = min(h, nh)
+    rgb[:n], a[:n] = sp[:n, :, :3], sp[:n, :, 3] * opacity
+    return rgb, a
+
+
+def shift_x(arr, dx, w):
+    """Move a source-canvas layer horizontally onto a canvas of width w (no scaling)."""
+    h = arr.shape[0]
+    out = np.zeros((h, w) + arr.shape[2:], arr.dtype)
+    sx0, dx0 = max(0, -dx), max(0, dx)
+    n = min(arr.shape[1] - sx0, w - dx0)
+    out[:, dx0:dx0 + n] = arr[:, sx0:sx0 + n]
+    return out
 
 
 def get_mask(name):
@@ -92,33 +153,20 @@ def soften_bottom(a):
     return np.clip(a2, 0, 1), fade
 
 
-def grade_people(fg, a, bgimg):
-    """Bring the people into the scene's light without changing who they are."""
-    lum = (fg @ np.array([0.299, 0.587, 0.114], np.float32))[..., None]
-    shadow_tint = hexrgb("#0d3d57")
-    high_tint = hexrgb("#fff0d4")
-    s = (1 - smoothstep(0.0, 0.45, lum))
-    hgh = smoothstep(0.55, 1.0, lum)
-    out = fg * (1 - 0.14 * s) + shadow_tint * 0.14 * s
-    out = out * (1 - 0.08 * hgh) + high_tint * 0.08 * hgh
-    # Bounce light from the environment.
-    env = blur(bgimg, 60)
-    out = out * 0.93 + out * env * 0.12 + env * 0.03
-    # Two-tone rim light: warm from the orange (left), mint-cyan from the green (right).
+def edge_light(fg, a, bgimg):
+    """Light the silhouette edges from the scene. The people themselves are not recoloured."""
+    out = fg.copy()
     ab = blur(a, 3)
     shift = 7
     left_edge = np.clip(ab - np.roll(ab, shift, axis=1), 0, 1)   # edges facing left
     right_edge = np.clip(ab - np.roll(ab, -shift, axis=1), 0, 1)  # edges facing right
-    top_edge = np.clip(ab - np.roll(ab, shift, axis=0), 0, 1)
     rim_l = blur(left_edge, 2)[..., None] * a[..., None]
     rim_r = blur(right_edge, 2)[..., None] * a[..., None]
-    rim_t = blur(top_edge, 2)[..., None] * a[..., None]
-    out = screen(out, hexrgb("#ffb565") * rim_l, 0.42)
-    out = screen(out, hexrgb("#8affe3") * rim_r, 0.38)
-    out = screen(out, hexrgb("#fff2c2") * rim_t, 0.12)
+    out = screen(out, hexrgb("#ffb565") * rim_l, 0.3)
+    out = screen(out, hexrgb("#8affe3") * rim_r, 0.28)
     # Light wrap: background light bleeding over the silhouette edge.
     wrap = (blur(1 - a, 5) * a)[..., None]
-    out = screen(out, blur(bgimg, 14) * wrap, 0.2)
+    out = screen(out, blur(bgimg, 14) * wrap, 0.15)
     return np.clip(out, 0, 1)
 
 
@@ -127,101 +175,86 @@ def haze_layer(bgimg, fade, a_orig):
     h, w = fade.shape
     ys = np.arange(h, dtype=np.float32)[:, None]
     col = blur(bgimg, 90)
-    col = col * 0.78 + 0.22  # a lighter, airy version of the gradient
+    col = col * 0.82 + 0.18  # a lighter, airy version of the gradient
     dissolved = a_orig * (1 - fade)
-    mist = blur(dissolved, 50) * 0.38 + blur(dissolved, 140) * 0.3
-    band = smoothstep(h - 320, h, ys) * 0.3
+    mist = blur(dissolved, 50) * 0.3 + blur(dissolved, 140) * 0.22
+    band = smoothstep(h - 320, h, ys) * 0.22
     dens = np.clip(np.maximum(mist, band), 0, 0.6).astype(np.float32)
     return col.astype(np.float32), dens
 
 
 def halo(a, bgimg):
-    glow_w = blur(a, 40)[..., None]
+    """Warm backlight behind the people, as in the identity's photo treatment."""
+    glow_w = blur(a, 45)[..., None]
     glow_mint = blur(a, 130)[..., None]
-    out = screen(bgimg, hexrgb("#ffe2a0") * glow_w, 0.35)
-    out = screen(out, hexrgb("#9ff3d2") * glow_mint, 0.35)
+    out = screen(bgimg, hexrgb("#ffdc96") * glow_w, 0.3)
+    out = screen(out, hexrgb("#9ff3d2") * glow_mint, 0.12)
     return out
 
 
-def load_rgba(path):
-    im = np.asarray(Image.open(path).convert("RGBA"), np.float32) / 255
-    return im[..., :3], im[..., 3]
+def build(v):
+    name, size = v["name"], layout.SIZES[v["size"]]
+    w, h = size["w"], size["h"]
+    bg = load(os.path.join(BACKGROUNDS, size["background"]), "RGB")
+    assert bg.shape[:2] == (h, w), (bg.shape, w, h)
+    rng = np.random.default_rng(sum(name.encode()))  # same grain on every run
 
-
-def to8(x):
-    return (np.clip(x, 0, 1) * 255 + 0.5).astype(np.uint8)
-
-
-def build(name, v, rng):
-    img = np.asarray(Image.open(os.path.join(SRC, name + ".jpg")).convert("RGB"), np.float32) / 255
-    h, w = img.shape[:2]
-    assert (w, h) == (L.W, L.H), (w, h)
+    img = load(os.path.join(SRC, name + ".jpg"), "RGB")
     a0 = get_mask(name)
-
-    os.makedirs(BUILD, exist_ok=True)
-    back_svg = os.path.join(BUILD, name + "_back.svg")
-    front_svg = os.path.join(BUILD, name + "_front.svg")
-    back_png = os.path.join(BUILD, name + "_back.png")
-    front_png = os.path.join(BUILD, name + "_front.png")
-    open(back_svg, "w").write(L.back_svg(v))
-    open(front_svg, "w").write(L.front_svg(v))
-    subprocess.run(["node", os.path.join(ROOT, "scripts", "render_svg.js"),
-                    back_svg, back_png, front_svg, front_png], check=True)
-    bg, _ = load_rgba(back_png)
-    fr_rgb, fr_a = load_rgba(front_png)
-
     fg = estimate_foreground(img, a0)
     a, fade = soften_bottom(a0)
-    people = grade_people(fg, a, bg)
+    # Onto the canvas: horizontal shift only, people keep their size.
+    dx = v["dx"]
+    fg, a, a0, fade = (shift_x(x, dx, w) for x in (fg, a, a0, fade))
+    assert a0[:, :1].max() < 0.02 and a0[:, -1:].max() < 0.02, "person cut by the canvas edge"
 
-    # Background with the halo behind the people.
-    bg_halo = halo(a, bg)
+    base = halo(a, bg)
+    ray_rgb, ray_a = rays_layer(w, h)
+    el_rgb, el_a = sprite_layer(w, h, v["elements"])
 
-    comp = bg_halo * (1 - a[..., None]) + people * a[..., None]
+    comp, comp_a = over(base, np.ones((h, w), np.float32), ray_rgb, ray_a)
+    comp, comp_a = over(comp, comp_a, el_rgb, el_a)
+    people = edge_light(fg, a, comp)
+    comp, comp_a = over(comp, comp_a, people, a)
     hz_col, hz_a = haze_layer(bg, fade, a0)
-    comp = comp * (1 - hz_a[..., None]) + hz_col * hz_a[..., None]
-    comp = comp * (1 - fr_a[..., None]) + fr_rgb * fr_a[..., None]
-
-    # Fine grain to unify photo and graphics and avoid banding.
-    grain = rng.normal(0, 0.012, (h, w, 1)).astype(np.float32)
-    comp = np.clip(comp + grain, 0, 1)
+    comp, comp_a = over(comp, comp_a, hz_col, hz_a)
+    comp = np.clip(comp + rng.normal(0, 0.008, (h, w, 1)).astype(np.float32), 0, 1)
 
     # ---- exports ----
-    os.makedirs(OUT, exist_ok=True)
-    lay = os.path.join(OUT, "layers", name)
+    out_dir = os.path.join(OUT, v["size"])
+    lay = os.path.join(out_dir, "layers", name)
     os.makedirs(lay, exist_ok=True)
     final = Image.fromarray(to8(comp))
-    final.save(os.path.join(OUT, name + "_liqaat.png"), optimize=True)
-    final.save(os.path.join(OUT, name + "_liqaat.jpg"), quality=95, subsampling=0)
+    final.save(os.path.join(out_dir, f"{name}_liqaat_{v['size']}.png"), optimize=True)
+    final.save(os.path.join(out_dir, f"{name}_liqaat_{v['size']}.jpg"), quality=95, subsampling=0)
 
-    bg_img = Image.fromarray(to8(bg_halo))
-    people_img = Image.fromarray(np.dstack([to8(people), to8(a)]), "RGBA")
-    haze_img = Image.fromarray(np.dstack([to8(hz_col), to8(hz_a)]), "RGBA")
-    front_img = Image.fromarray(np.dstack([to8(fr_rgb), to8(fr_a)]), "RGBA")
-    bg_img.save(os.path.join(lay, "1_background.png"), optimize=True)
-    people_img.save(os.path.join(lay, "2_people.png"), optimize=True)
-    haze_img.save(os.path.join(lay, "3_haze.png"), optimize=True)
-    front_img.save(os.path.join(lay, "4_front_elements.png"), optimize=True)
-
+    layers = [
+        ("Background", Image.fromarray(to8(base)).convert("RGBA")),
+        ("Light rays", Image.fromarray(np.dstack([to8(ray_rgb), to8(ray_a)]), "RGBA")),
+        ("Elements", Image.fromarray(np.dstack([to8(el_rgb), to8(el_a)]), "RGBA")),
+        ("People", Image.fromarray(np.dstack([to8(people), to8(a)]), "RGBA")),
+        ("Haze", Image.fromarray(np.dstack([to8(hz_col), to8(hz_a)]), "RGBA")),
+    ]
+    for i, (label, im) in enumerate(layers, 1):
+        im.save(os.path.join(lay, f"{i}_{label.lower().replace(' ', '_')}.png"), optimize=True)
     try:
         from psd_tools import PSDImage
         from psd_tools.api.layers import PixelLayer
         psd = PSDImage.new("RGB", (w, h))
-        for im, label in [(bg_img.convert("RGBA"), "Background"), (people_img, "People"),
-                          (haze_img, "Haze"), (front_img, "Front elements")]:
+        for label, im in layers:
             psd.append(PixelLayer.frompil(im, psd, label))
-        psd.save(os.path.join(OUT, name + "_liqaat_layers.psd"))
+        psd.save(os.path.join(out_dir, f"{name}_liqaat_{v['size']}_layers.psd"))
     except Exception as e:  # PSD is a bonus; PNG layers are always written
         print("PSD export skipped:", e)
-    print("built", name)
+    print("built", name, v["size"])
 
 
 def main():
     only = sys.argv[1:]
-    for name, v in L.VARIANTS.items():
-        if only and not any(name.startswith(o) for o in only):
+    for v in layout.VARIANTS:
+        if only and not any(v["name"].startswith(o) for o in only):
             continue
-        build(name, v, np.random.default_rng(sum(name.encode())))  # same grain on every run
+        build(v)
 
 
 if __name__ == "__main__":

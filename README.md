@@ -1,32 +1,29 @@
 # motionProject
 
-## Liqaat Al-Qassim 26 – people photos in the event identity
+## Liqaat Al-Qassim 26: people photos in the event identity
 
-The four people photos in `source/people/` rebuilt in the **Liqaat Al-Qassim 26** identity
-(references in `reference/`). The people are kept exactly as they are (same faces, same
-size, same position), and the empty space at the top of each photo stays empty for text.
-Only the background and the elements change:
+Four images, two at each size, each on its official Liqaat background used as is:
 
-- the brand gradient: blue, green and orange, with a mint glow behind the people
-- the diagonal light rays
-- the cyan neon Najdi cross, the orange stepped cross and the green, blue and orange neon triangles
-- faint stepped outlines, a glass cross and a soft haze where the bodies fade out at the bottom
+| Size | Background | Images |
+|---|---|---|
+| 1200×2000 | `source/background/liqaat_bg_1200x2000.jpg` | `03_man`, `04_woman_tablet` |
+| 1341×2000 | `source/background/liqaat_bg_1341x2000.jpg` | `01_woman_man_laptop`, `02_group_three` |
 
-### Output (`output/`)
+- The people are the same as in `source/people/`: no resizing, no recolouring, and the same height on the canvas. They only fade out at the bottom, where the old ribbons covered them.
+- The top of every image stays empty for text.
+- The graphic elements come from the identity PDFs ("هوية لقاءات" and "هوية صورة"): the neon cross, the triangle cluster, the stepped cross and the light rays. Photos and landmarks from the PDFs are not used. The elements cut from the PDFs are in `source/elements/`.
 
-| File | What it is |
-|---|---|
-| `*_liqaat.png` / `*_liqaat.jpg` | final image, 1333×2000 (same size as the original) |
-| `*_liqaat_layers.psd` | editable layers: Background, People, Haze, Front elements |
-| `layers/<name>/` | the same layers as separate PNGs |
+### Output (`output/<size>/`)
+
+- `*_liqaat_<size>.png` / `.jpg`: the final image
+- `*_liqaat_<size>_layers.psd`: editable layers (Background, Light rays, Elements, People, Haze)
+- `layers/<name>/`: the same layers as PNGs
 
 ### Rebuild
 
 ```bash
 pip install -r requirements.txt
-python scripts/make_masks.py   # only if source/masks is missing (BiRefNet + matting)
-python scripts/build.py        # or: python scripts/build.py 03
+python scripts/build.py            # element positions: scripts/layout.py
 ```
 
-Element positions for each photo are in `VARIANTS` in `scripts/liqaat_svg.py`.
-The SVG layers are rendered with Chromium through Playwright (`scripts/render_svg.js`).
+`scripts/make_masks.py` recreates the person masks. `scripts/pdf_strip_background.py` removes the background from an identity PDF, so its elements can be rendered on their own with `pdftocairo -transp`.

@@ -3,3 +3,4 @@ pillow
 opencv-python-headless
 psd-tools
 rembg[cpu]
+pikepdf
