@@ -102,11 +102,36 @@ def renewable():
     p.append('<path d="M45.5 51V58M41 58H50"/>')
     return p
 
+# ---------- 5) تقنية الهندسة البحرية: سفينة على الموج + ترس ----------
+def marine():
+    p = ['<path d="M7 37H57L50.5 47.5H13.5Z"/>',                       # بدن السفينة
+         '<rect x="17" y="27" width="17" height="10" rx="1.5"/>',       # البنية العلوية
+         '<rect x="21" y="20" width="9" height="7" rx="1.2"/>',         # غرفة القيادة
+         '<path d="M25.5 20V15"/>',                                      # الصاري
+         '<path d="M38 37V29H44V37"/>',                                  # المدخنة
+         '<path d="M21 32H24M27 32H30"/>']                              # نوافذ
+    for x in (22, 30, 38, 46):                                          # فتحات البدن
+        p.append(f'<circle cx="{x}" cy="42.3" r="1.25" fill="#fff" stroke="none"/>')
+    wave = "M5 55" + "".join(" q4.5 -3.6 9 0" if i % 2 == 0 else " q4.5 3.6 9 0" for i in range(6))
+    p.append(f'<path d="{wave}"/>')
+    p.append(f'<path d="{gear_path(50, 16, n=8, ro=8, ri=6, ta=10, ba=15)}"/>')   # ترس الهندسة
+    p.append('<circle cx="50" cy="16" r="2.4"/>')
+    return p
+
+# ---------- 6) الكهرباء: قابس كهربائي + برق ----------
+def electricity():
+    return ['<path d="M26 6.5V15M38 6.5V15"/>',                         # أسنان القابس
+            '<path d="M19 15H45V25.5C45 32.7 39.2 38.5 32 38.5C24.8 38.5 19 32.7 19 25.5Z"/>',
+            '<path d="M33.8 19L28 28.2H32.3L30.6 35L36.6 25.5H32.3Z"/>',  # البرق
+            '<path d="M32 38.5V45C32 51 40 50.5 44 53C47 55 47.5 57.5 47.5 59.5"/>']  # السلك
+
 ICONS = {
     "drilling":    ("الحفر والتدخل في الآبار", drilling),
     "elec-mech":   ("الهندسة الكهربائية والميكانيكية", elec_mech),
     "automation":  ("الأتمتة الصناعية", automation),
     "renewable":   ("الطاقة المتجددة", renewable),
+    "marine":      ("تقنية الهندسة البحرية", marine),
+    "electricity": ("الكهرباء", electricity),
 }
 
 def svg(parts, color="#FFFFFF", size=512):
