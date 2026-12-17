@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 64 64" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+  <defs><mask id="pincut" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><rect width="64" height="64" fill="#fff" stroke="none"/><path d="M32 38C32 38 23.5 27.5 23.5 17.5A8.5 8.5 0 0 1 40.5 17.5C40.5 27.5 32 38 32 38Z" fill="#000" stroke="#000" stroke-width="7"/></mask></defs>
+  <g mask="url(#pincut)"><path d="M5 28L21 22L43 28L59 22V52L43 58L21 52L5 58Z"/><path d="M21 22V52M43 28V58"/></g>
+  <path d="M32 38C32 38 23.5 27.5 23.5 17.5A8.5 8.5 0 0 1 40.5 17.5C40.5 27.5 32 38 32 38Z"/>
+  <circle cx="32" cy="17.5" r="3.2"/>
+</svg>

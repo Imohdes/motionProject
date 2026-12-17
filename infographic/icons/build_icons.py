@@ -258,6 +258,50 @@ def lg_ai():   # الذكاء الاصطناعي والأتمتة في سلاس�
     p.append('<path d="M23.5 27.2L32 32L40.5 27.2M32 32V41.5" stroke-width="1.9"/>')
     return p
 
+# ---------- مسارات الضيافة والسياحة ----------
+def star_path(cx, cy, ro, ri):
+    pts = []
+    for k in range(10):
+        r = ro if k % 2 == 0 else ri
+        a = math.radians(-90 + k * 36)
+        pts.append(f"{f(cx + r*math.cos(a))} {f(cy + r*math.sin(a))}")
+    return "M" + "L".join(pts) + "Z"
+
+def hs_hotel():   # إدارة الفنادق والمطاعم: غطاء تقديم + نجوم الفندق
+    return ['<path d="M10 46A22 22 0 0 1 54 46"/>',                              # القبة
+            '<path d="M5 50H59"/>',                                                # الصحن
+            '<path d="M28.5 21.5H35.5M32 21.5V24"/>',                              # المقبض
+            '<path d="M18 40A15 15 0 0 1 24.5 30.5" stroke-width="1.8"/>',         # لمعة
+            f'<path d="{star_path(20, 10, 4.2, 1.9)}" stroke-width="1.7"/>',
+            f'<path d="{star_path(32, 7.5, 4.6, 2.1)}" stroke-width="1.7"/>',
+            f'<path d="{star_path(44, 10, 4.2, 1.9)}" stroke-width="1.7"/>']
+
+def hs_culinary():   # فنون الطهي: قبعة الشيف
+    return ['<g transform="translate(0 3)">', '<path d="M20 41V33.5C13.5 32.5 9.5 27.5 10.5 21.5C11.5 15.5 17 12.5 22.5 13.8'
+            'C24.5 8.5 28.5 6 32 6C35.5 6 39.5 8.5 41.5 13.8C47 12.5 52.5 15.5 53.5 21.5'
+            'C54.5 27.5 50.5 32.5 44 33.5V41"/>',
+            '<rect x="19" y="41" width="26" height="12" rx="2"/>',                 # الحزام
+            '<path d="M27 30V41M37 30V41" stroke-width="1.8"/>', '</g>']           # الطيّات
+
+def hs_tourism():   # إدارة السياحة: خريطة مطوية + دبوس موقع
+    pin = "M32 38C32 38 23.5 27.5 23.5 17.5A8.5 8.5 0 0 1 40.5 17.5C40.5 27.5 32 38 32 38Z"
+    return ['<defs><mask id="pincut" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">'
+            '<rect width="64" height="64" fill="#fff" stroke="none"/>'
+            f'<path d="{pin}" fill="#000" stroke="#000" stroke-width="7"/></mask></defs>',
+            '<g mask="url(#pincut)"><path d="M5 28L21 22L43 28L59 22V52L43 58L21 52L5 58Z"/>'
+            '<path d="M21 22V52M43 28V58"/></g>',
+            f'<path d="{pin}"/>', '<circle cx="32" cy="17.5" r="3.2"/>']
+
+def hs_events():   # إدارة الفعاليات والمؤتمرات والمعارض: شاشة عرض + منصّة + مايك
+    return ['<rect x="8" y="5" width="48" height="24" rx="2.5"/>',               # الشاشة
+            '<path d="M15 23L23 16.5L30 20.5L40 11.5" stroke-width="2"/>',          # رسم بياني
+            '<path d="M35.5 11.5H40V16" stroke-width="2"/>',
+            '<path d="M20 38H44"/>',                                               # سطح المنصّة
+            '<path d="M23 38L25.5 56H38.5L41 38"/>',                               # جسم المنصّة
+            '<path d="M17 59H47"/>',
+            '<path d="M35 38L38.4 34.8"/>', '<circle cx="39.7" cy="33.4" r="1.7"/>',  # المايك
+            f'<path d="{star_path(32, 46.5, 3.6, 1.6)}" stroke-width="1.6"/>']
+
 ICONS = {
     "drilling":    ("الحفر والتدخل في الآبار", drilling),
     "elec-mech":   ("الهندسة الكهربائية والميكانيكية", elec_mech),
@@ -276,6 +320,10 @@ ICONS = {
     "lg-warehouse": ("إدارة المستودعات والمخزون", lg_warehouse),
     "lg-customs":  ("وساطة الشحن والتخليص الجمركي", lg_customs),
     "lg-ai":       ("الذكاء الاصطناعي والأتمتة في سلاسل التوريد", lg_ai),
+    "hs-hotel":    ("إدارة الفنادق والمطاعم", hs_hotel),
+    "hs-culinary": ("فنون الطهي", hs_culinary),
+    "hs-tourism":  ("إدارة السياحة", hs_tourism),
+    "hs-events":   ("إدارة الفعاليات والمؤتمرات والمعارض", hs_events),
 }
 
 def svg(parts, color="#FFFFFF", size=512):
