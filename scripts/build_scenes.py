@@ -30,6 +30,7 @@ OUT = os.path.join(ROOT, "output", "scenes")
 
 # side_fade / width: how far in from the frame edges the scene fades (px), and the width of
 # the soft ellipse around the island (fraction of the image width).
+# marks: icons painted out of flat panels (panel polygon inside its frame, x range of the icon).
 # source/scenes/<name>_erase.png (optional): parts taken out of the scene (they become sky).
 # holes: sky seen through a building (the Kingdom Centre arch), polygons in the scene image.
 # island: rough centre x and bottom y of the island in the scene image (px), for the matte.
@@ -37,6 +38,9 @@ OUT = os.path.join(ROOT, "output", "scenes")
 # space above it stays free for text.
 # elements: (sprite, centre x, centre y, scale, opacity) on the canvas.
 BOTTOM_AT = 1790
+# Smooth fade of the scene's lower part into the background: fully visible FADE[0] px above
+# the underside, gone FADE[1] px below it.
+FADE = (280, 30)
 SCENES = [
     dict(name="construction_worker", size="1200x2000", people=True, scale=1.0,
          island=(800, 1345),
@@ -44,6 +48,7 @@ SCENES = [
                    ("id_04", 1115, 1880, 0.36, 1.0)]),
     dict(name="training", size="1200x2000", people=False, scale=0.8,
          island=(805, 1385), side_fade=40, width=0.6,
+         marks=[([(1272, 926.2), (1385, 919.9), (1385, 961.9), (1272, 968.0)], (1286, 1350))],
          holes=[[(974, 580), (1020, 580), (1012, 612), (1000, 632), (993, 632), (983, 612)]],
          elements=[("id_05", 1100, 930, 0.40, 1.0), ("ph_09", 105, 900, 0.46, 1.0),
                    ("id_04", 90, 1880, 0.36, 1.0)]),
@@ -58,6 +63,42 @@ SCENES = [
          elements=[("id_05", 1235, 1000, 0.44, 1.0), ("ph_09", 110, 930, 0.5, 1.0),
                    ("id_04", 100, 1880, 0.38, 1.0)]),
 ]
+
+
+def remove_marks(img8, marks):
+    """Paint out a small mark (an icon on a sign) from a flat panel. Each mark is the
+    polygon of the panel's inside (inside its frame) and the x range of the mark: the
+    panel's shading is fitted as a smooth surface and laid over the mark, never over the
+    frame."""
+    out = img8.astype(np.float32)
+    lab = cv2.cvtColor(img8, cv2.COLOR_RGB2LAB).astype(np.float32)
+    h, w = img8.shape[:2]
+    for panel_poly, (mx0, mx1) in marks:
+        inside = np.zeros((h, w), np.uint8)
+        cv2.fillPoly(inside, [np.int32(np.round(np.array(panel_poly) * 16))], 1, shift=4)
+        ys, xs = np.nonzero(inside)
+        ref = np.median(lab[ys, xs], axis=0)
+        dist = np.sqrt(((lab - ref) ** 2).sum(-1))
+        band = np.zeros_like(inside)
+        band[:, mx0:mx1] = 1
+        mark = (inside & band & (dist > 12)).astype(np.uint8)
+        mark = cv2.dilate(mark, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))) & inside
+        clean = (inside == 1) & (mark == 0) & (dist < 12)
+        yy, xx = np.nonzero(clean)
+        def feats(y, x):
+            y, x = y / h, x / w
+            return np.stack([np.ones_like(x), x, y, x * y, y * y, x * x], -1)
+        coef = np.linalg.lstsq(feats(yy.astype(np.float64), xx.astype(np.float64)),
+                               out[yy, xx].astype(np.float64), rcond=None)[0]
+        my, mx = np.nonzero(mark)
+        y0, y1, x0, x1 = my.min() - 3, my.max() + 4, mx.min() - 3, mx.max() + 4
+        gy, gx = np.mgrid[y0:y1, x0:x1].astype(np.float64)
+        panel = (feats(gy, gx) @ coef).astype(np.float32)
+        # a touch of grain so the fill is not too smooth
+        panel += np.random.default_rng(1).normal(0, 1.2, panel.shape[:2] + (1,)).astype(np.float32)
+        wgt = (blur(mark.astype(np.float32), 1.2) * inside)[y0:y1, x0:x1, None]
+        out[y0:y1, x0:x1] = out[y0:y1, x0:x1] * (1 - wgt) + panel * wgt
+    return np.clip(out + 0.5, 0, 255).astype(np.uint8)
 
 
 def clean_sky(sky):
@@ -162,6 +203,8 @@ def build(s):
     rng = np.random.default_rng(sum(name.encode()))
 
     img = load(os.path.join(SCENES_DIR, name + ".jpg"), "RGB")
+    if s.get("marks"):
+        img = remove_marks(to8(img), s["marks"]).astype(np.float32) / 255
     sky = load(os.path.join(SCENES_DIR, name + "_sky.png"), "L")
     erase = None
     erase_path = os.path.join(SCENES_DIR, name + "_erase.png")
@@ -181,16 +224,18 @@ def build(s):
     dx = w / 2 - cx_src * sc
     dy = BOTTOM_AT - bot_src * sc
     fg = np.clip(place(fg_src, sc, dx, dy, w, h), 0, 1)
-    a = np.clip(place(a_src, sc, dx, dy, w, h), 0, 1)
+    a_full = np.clip(place(a_src, sc, dx, dy, w, h), 0, 1)
+    ys = np.arange(h, dtype=np.float32)[:, None]
+    a = a_full * (1 - smoothstep(BOTTOM_AT - FADE[0], BOTTOM_AT + FADE[1], ys))
 
     # Soft light behind the island so it sits in the scene.
     base = screen(bg, hexrgb("#ffdc96") * blur(a, 60)[..., None], 0.22)
     base = screen(base, hexrgb("#9ff3d2") * blur(a, 160)[..., None], 0.14)
 
     # Mist under the island in the background's own colours (as in the references).
-    ys = np.arange(h, dtype=np.float32)[:, None]
-    under = a * smoothstep(BOTTOM_AT - 300, BOTTOM_AT - 40, ys)
-    mist_a = np.clip(blur(under, 28) * 0.5 + blur(under, 80) * 0.45, 0, 0.6).astype(np.float32)
+    under = a_full * smoothstep(BOTTOM_AT - 300, BOTTOM_AT - 40, ys)
+    mist_a = np.clip(blur(under, 40) * 0.35 + blur(under, 110) * 0.35, 0, 0.45)
+    mist_a = (mist_a * (1 - smoothstep(BOTTOM_AT - 120, BOTTOM_AT + 200, ys))).astype(np.float32)
     mist_rgb = (blur(bg, 60) * 0.65 + 0.35).astype(np.float32)
 
     el_rgb, el_a = sprite_layer(w, h, s["elements"])
