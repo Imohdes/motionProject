@@ -40,9 +40,11 @@ with the sky removed so the top of each image is free for text:
 
 - `source/scenes/<name>.jpg`: the scene image. `construction_worker` and `skyline_woman` are
   the references as is; for `metro` the person was removed from the reference with an image
-  edit; `training` (a training academy with classrooms, labs and a clock tower, a graduation
+  edit; `training` (a training academy with classrooms, labs and a workshop, a graduation
   cap, stairs and a signpost with profession icons: training, empowerment and career
   guidance) was generated in the same style.
+- `source/scenes/<name>_erase.png` (optional): parts removed from the scene, treated as sky
+  (the clock tower in `training`).
 - `source/scenes/<name>_sky.png`: sky mask (SAM). The build refines it with closed-form
   matting, keys out the old gradient under the island, and adds a soft mist.
 - Each scene has a final PNG + JPG, a layered PSD (background, elements, scene, mist) and the

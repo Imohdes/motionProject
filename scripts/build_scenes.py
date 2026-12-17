@@ -30,6 +30,7 @@ OUT = os.path.join(ROOT, "output", "scenes")
 
 # side_fade / width: how far in from the frame edges the scene fades (px), and the width of
 # the soft ellipse around the island (fraction of the image width).
+# source/scenes/<name>_erase.png (optional): parts taken out of the scene (they become sky).
 # holes: sky seen through a building (the Kingdom Centre arch), polygons in the scene image.
 # island: rough centre x and bottom y of the island in the scene image (px), for the matte.
 # scale: island size on the canvas. The island's underside lands at BOTTOM_AT, so all the
@@ -97,10 +98,12 @@ def island_body(img):
     return blur(body.astype(np.float32), 7)
 
 
-def sky_matte(img, sky, holes):
+def sky_matte(img, sky, holes, erase=None):
     """Closed-form matting on a trimap built from the (loose) SAM sky mask."""
     from pymatting import estimate_alpha_cf
     non = (sky < 0.5).astype(np.uint8)
+    if erase is not None:  # parts taken out of the scene become sky
+        non[erase] = 0
     for poly in holes:
         cv2.fillPoly(non, [np.int32(poly)], 0)
     ell = lambda r: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (r, r))
@@ -112,6 +115,8 @@ def sky_matte(img, sky, holes):
         cv2.fillPoly(m, [np.int32(poly)], 1)
         tri[cv2.dilate(m, ell(13)) == 1] = 0.5
         tri[cv2.erode(m, ell(9)) == 1] = 0
+    if erase is not None:
+        tri[erase] = 0
     rows = np.flatnonzero((tri == 0.5).any(axis=1))
     y0, y1 = max(0, rows[0] - 20), min(tri.shape[0], rows[-1] + 20)
     a = tri.copy()
@@ -119,10 +124,10 @@ def sky_matte(img, sky, holes):
     return np.clip(a, 0, 1).astype(np.float32)
 
 
-def matte(img, sky, island, holes=(), side_fade=260, width=0.5):
+def matte(img, sky, island, holes=(), side_fade=260, width=0.5, erase=None):
     h, w = sky.shape
     cx, bottom = island
-    obj = sky_matte(img, clean_sky(sky), holes)
+    obj = sky_matte(img, clean_sky(sky), holes, erase)
 
     ys = np.arange(h, dtype=np.float32)[:, None]
     xs = np.arange(w, dtype=np.float32)[None, :]
@@ -158,8 +163,12 @@ def build(s):
 
     img = load(os.path.join(SCENES_DIR, name + ".jpg"), "RGB")
     sky = load(os.path.join(SCENES_DIR, name + "_sky.png"), "L")
+    erase = None
+    erase_path = os.path.join(SCENES_DIR, name + "_erase.png")
+    if os.path.exists(erase_path):
+        erase = load(erase_path, "L") > 0.5
     a_src = matte(img, sky, s["island"], s.get("holes", ()),
-                  s.get("side_fade", 260), s.get("width", 0.5))
+                  s.get("side_fade", 260), s.get("width", 0.5), erase)
     fg_src = decontaminate(img, a_src)
 
     # Island centre and underside, measured on the matte.
