@@ -28,6 +28,8 @@ import layout  # noqa: E402
 SCENES_DIR = os.path.join(ROOT, "source", "scenes")
 OUT = os.path.join(ROOT, "output", "scenes")
 
+# side_fade / width: how far in from the frame edges the scene fades (px), and the width of
+# the soft ellipse around the island (fraction of the image width).
 # holes: sky seen through a building (the Kingdom Centre arch), polygons in the scene image.
 # island: rough centre x and bottom y of the island in the scene image (px), for the matte.
 # scale: island size on the canvas. The island's underside lands at BOTTOM_AT, so all the
@@ -39,10 +41,10 @@ SCENES = [
          island=(800, 1345),
          elements=[("id_05", 100, 1010, 0.40, 1.0), ("ph_09", 1100, 930, 0.46, 1.0),
                    ("id_04", 1115, 1880, 0.36, 1.0)]),
-    dict(name="training", size="1200x2000", people=False, scale=0.82,
-         island=(790, 1385),
-         holes=[[(976, 580), (1024, 580), (1016, 612), (1004, 636), (997, 636), (985, 612)]],
-         elements=[("id_05", 1095, 960, 0.40, 1.0), ("ph_09", 110, 930, 0.46, 1.0),
+    dict(name="training", size="1200x2000", people=False, scale=0.8,
+         island=(805, 1385), side_fade=40, width=0.6,
+         holes=[[(974, 580), (1020, 580), (1012, 612), (1000, 632), (993, 632), (983, 612)]],
+         elements=[("id_05", 1100, 930, 0.40, 1.0), ("ph_09", 105, 900, 0.46, 1.0),
                    ("id_04", 90, 1880, 0.36, 1.0)]),
     dict(name="skyline_woman", size="1341x2000", people=True, scale=1.08,
          island=(790, 1295),
@@ -117,7 +119,7 @@ def sky_matte(img, sky, holes):
     return np.clip(a, 0, 1).astype(np.float32)
 
 
-def matte(img, sky, island, holes=()):
+def matte(img, sky, island, holes=(), side_fade=260, width=0.5):
     h, w = sky.shape
     cx, bottom = island
     obj = sky_matte(img, clean_sky(sky), holes)
@@ -127,8 +129,8 @@ def matte(img, sky, island, holes=()):
     # Below the horizon only the island body stays (the old gradient and fog go).
     band = smoothstep(bottom - 430, bottom - 250, ys)
     low = (1 - band) + band * island_body(img)
-    sides = smoothstep(0, 260, xs) * smoothstep(0, 260, w - xs)
-    ell = ((xs - cx) / (w * 0.5)) ** 2 + np.clip((ys - (bottom - 330)) / 420, 0, None) ** 2
+    sides = smoothstep(0, side_fade, xs) * smoothstep(0, side_fade, w - xs)
+    ell = ((xs - cx) / (w * width)) ** 2 + np.clip((ys - (bottom - 330)) / 420, 0, None) ** 2
     shape = 1 - smoothstep(0.75, 1.0, ell)
     a = obj * low * sides * shape
     return np.clip(a, 0, 1).astype(np.float32)
@@ -156,7 +158,8 @@ def build(s):
 
     img = load(os.path.join(SCENES_DIR, name + ".jpg"), "RGB")
     sky = load(os.path.join(SCENES_DIR, name + "_sky.png"), "L")
-    a_src = matte(img, sky, s["island"], s.get("holes", ()))
+    a_src = matte(img, sky, s["island"], s.get("holes", ()),
+                  s.get("side_fade", 260), s.get("width", 0.5))
     fg_src = decontaminate(img, a_src)
 
     # Island centre and underside, measured on the matte.
