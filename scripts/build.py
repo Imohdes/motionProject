@@ -205,6 +205,9 @@ def build(v):
     a, fade = soften_bottom(a0)
     # Onto the canvas: horizontal shift only, people keep their size.
     dx = v["dx"]
+    if dx == "center":
+        xs = np.flatnonzero((a0 > 0.5).any(axis=0))
+        dx = round(w / 2 - (xs[0] + xs[-1]) / 2)
     fg, a, a0, fade = (shift_x(x, dx, w) for x in (fg, a, a0, fade))
     assert a0[:, :1].max() < 0.02 and a0[:, -1:].max() < 0.02, "person cut by the canvas edge"
 

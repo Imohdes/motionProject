@@ -9,7 +9,7 @@ Four images, two at each size, each on its official Liqaat background used as is
 | 1200×2000 | `source/background/liqaat_bg_1200x2000.jpg` | `03_man`, `04_woman_tablet` |
 | 1341×2000 | `source/background/liqaat_bg_1341x2000.jpg` | `01_woman_man_laptop`, `02_group_three` |
 
-- The people are the same as in `source/people/`: no resizing, no recolouring, and the same height on the canvas. They only fade out at the bottom, where the old ribbons covered them.
+- The people are the same as in `source/people/`: no resizing and no recolouring, centred horizontally, at the same height on the canvas. They only fade out at the bottom, where the old ribbons covered them.
 - The top of every image stays empty for text.
 - The graphic elements come from the identity PDFs ("هوية لقاءات" and "هوية صورة"): the neon cross, the triangle cluster, the stepped cross and the light rays. Photos and landmarks from the PDFs are not used. The elements cut from the PDFs are in `source/elements/`.
 
