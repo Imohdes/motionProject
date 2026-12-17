@@ -221,6 +221,43 @@ def mn_maint():   # الصيانة الميكانيكية والكهربائية
             f'<path transform="translate(32 32) rotate(-45)" d="{wrench}"/>',
             '<path d="M34.2 3.5L27.6 13.6H32.2L30.4 21.5L37 11.4H32.4Z"/>']            # البرق
 
+# ---------- مسارات سلاسل الإمداد ----------
+def lg_supply():   # إدارة سلاسل الإمداد واللوجستيات: شاحنة + مسار منقّط + دبوس موقع
+    return ['<rect x="5" y="27" width="31" height="19" rx="2"/>',                  # صندوق الشاحنة
+            '<path d="M36 31H47L54 38.5V46H36"/>',                                  # الكابينة
+            '<path d="M40 34.5H46L49.5 38.5H40Z" stroke-width="1.7"/>',
+            '<circle cx="15" cy="49" r="4.6"/>', '<circle cx="45" cy="49" r="4.6"/>',
+            '<path d="M8 18C16 9 26 20 34 13S44 10 46 12" stroke-dasharray="0.1 4.6"/>',   # المسار
+            '<path d="M52 23C52 23 45.5 16.8 45.5 12.2A6.5 6.5 0 0 1 58.5 12.2C58.5 16.8 52 23 52 23Z"/>',
+            '<circle cx="52" cy="12.3" r="2"/>']
+
+def lg_warehouse():   # إدارة المستودعات والمخزون: مستودع + صناديق مرصوصة
+    return ['<path d="M4 24L32 9L60 24"/>',                                       # السقف
+            '<path d="M9 21.5V56M55 21.5V56M4 56H60"/>',                          # الجدران والأرض
+            '<rect x="17" y="43" width="14" height="13" rx="1.2"/>',
+            '<rect x="33" y="43" width="14" height="13" rx="1.2"/>',
+            '<rect x="25" y="28" width="14" height="13" rx="1.2"/>',
+            '<path d="M24 43V47.5M40 43V47.5M32 28V32.5" stroke-width="1.8"/>']   # شريط الكراتين
+
+def lg_customs():   # وساطة الشحن والتخليص الجمركي: حاوية شحن + مستند معتمد
+    return ['<rect x="5" y="34" width="40" height="21" rx="1.5"/>',              # الحاوية
+            '<path d="M12 38.5V50.5M18.5 38.5V50.5M25 38.5V50.5M31.5 38.5V50.5M38 38.5V50.5" stroke-width="1.8"/>',
+            '<path d="M38 26V8.5A2 2 0 0 1 40 6.5H51L58 13.5V31A2 2 0 0 1 56 33H49"/>',   # المستند
+            '<path d="M51 6.5V13.5H58"/>',
+            '<path d="M42.5 21L46.5 25L54 16.5"/>']                                  # علامة الاعتماد
+
+def lg_ai():   # الذكاء الاصطناعي والأتمتة في سلاسل التوريد: شريحة ذكية بداخلها طرد
+    p = ['<rect x="15" y="15" width="34" height="34" rx="4"/>']
+    pins = []
+    for c in (24, 32, 40):
+        pins.append(f"M{c} 15V8M{c} 49V56M15 {c}H8M49 {c}H56")
+    p.append(f'<path d="{"".join(pins)}"/>')
+    for (x, y) in ((24, 8), (40, 56), (8, 40), (56, 24)):                     # نقاط طرفية
+        p.append(f'<circle cx="{x}" cy="{y}" r="1.6" fill="#fff" stroke="none"/>')
+    p.append('<path d="M32 22.5L40.5 27.2V36.8L32 41.5L23.5 36.8V27.2Z"/>')        # الطرد
+    p.append('<path d="M23.5 27.2L32 32L40.5 27.2M32 32V41.5" stroke-width="1.9"/>')
+    return p
+
 ICONS = {
     "drilling":    ("الحفر والتدخل في الآبار", drilling),
     "elec-mech":   ("الهندسة الكهربائية والميكانيكية", elec_mech),
@@ -235,6 +272,10 @@ ICONS = {
     "mn-underground": ("الحفر تحت سطح الأرض", mn_underground),
     "mn-explore":  ("استكشاف المعادن", mn_explore),
     "mn-maint":    ("الصيانة الميكانيكية والكهربائية", mn_maint),
+    "lg-supply":   ("إدارة سلاسل الإمداد واللوجستيات", lg_supply),
+    "lg-warehouse": ("إدارة المستودعات والمخزون", lg_warehouse),
+    "lg-customs":  ("وساطة الشحن والتخليص الجمركي", lg_customs),
+    "lg-ai":       ("الذكاء الاصطناعي والأتمتة في سلاسل التوريد", lg_ai),
 }
 
 def svg(parts, color="#FFFFFF", size=512):
