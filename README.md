@@ -35,12 +35,13 @@ with the sky removed so the top of each image is free for text:
 
 | Size | With people | Without people |
 |------|-------------|----------------|
-| 1200x2000 | `construction_worker` | `energy` |
+| 1200x2000 | `construction_worker` | `training` |
 | 1341x2000 | `skyline_woman` | `metro` |
 
 - `source/scenes/<name>.jpg`: the scene image. `construction_worker` and `skyline_woman` are
   the references as is; for `metro` the person was removed from the reference with an image
-  edit; `energy` (wind turbines, solar panels, factory) was generated in the same style.
+  edit; `training` (a career training academy with a book, graduation cap, stairs and a
+  signpost: training, empowerment and career guidance) was generated in the same style.
 - `source/scenes/<name>_sky.png`: sky mask (SAM). The build refines it with closed-form
   matting, keys out the old gradient under the island, and adds a soft mist.
 - Each scene has a final PNG + JPG, a layered PSD (background, elements, scene, mist) and the
