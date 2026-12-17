@@ -172,6 +172,55 @@ def m_pipe():   # أنابيب: أنبوب بكوع + صمام بعجلة
             '<path d="M19 3.5V12.5M14.5 8H23.5"/>',
             f'<path d="{wave_line()}"/>']
 
+# ---------- مسارات التعدين ----------
+def mn_surface():   # التعدين فوق سطح الأرض: شاحنة تعدين محمّلة بالخام + شمس
+    sx, sy = 54, 9.5
+    rays = "".join(f"M{f(sx+5.6*math.cos(math.radians(k*45)))} {f(sy+5.6*math.sin(math.radians(k*45)))}"
+                   f"L{f(sx+7.6*math.cos(math.radians(k*45)))} {f(sy+7.6*math.sin(math.radians(k*45)))}"
+                   for k in range(8))
+    return ['<path d="M8 37.5L4 19H40L36 37.5"/>',                               # صندوق الحمولة
+            '<path d="M7.5 19C8.5 13.5 13 11.5 16.5 14C18.5 9 26.5 8.5 29.5 13.5C32.5 11.5 36.5 13 36.5 19"/>',  # الخام
+            '<path d="M41 37.5V25.5H49L54 31.5V37.5"/>',                         # الكابينة
+            '<path d="M44 28.5H48L50.2 31.3H44Z" stroke-width="1.7"/>',          # النافذة
+            '<path d="M5 37.5H57"/>',                                             # الشاسيه
+            '<circle cx="16.5" cy="45" r="7.5"/>', '<circle cx="46.5" cy="45" r="7.5"/>',
+            '<circle cx="16.5" cy="45" r="2.2"/>', '<circle cx="46.5" cy="45" r="2.2"/>',
+            '<path d="M3 57H61"/>',                                               # سطح الأرض
+            f'<circle cx="{sx}" cy="{sy}" r="2.8"/>', f'<path d="{rays}"/>']
+
+def mn_underground():   # الحفر تحت سطح الأرض: جبل فيه نفق منجم وعربة خام
+    return ['<path d="M3 56L24 15L34 26.5L43 16.5L61 56"/>',                  # الجبل بقمّتين
+            '<path d="M3 56H61"/>',
+            '<path d="M20.5 56V43A11.5 11.5 0 0 1 43.5 43V56"/>',                 # فتحة النفق
+            '<path d="M25.2 44.5H38.8L36.8 51H27.2Z"/>',                          # عربة المنجم
+            '<path d="M26.4 44.5C27.2 41.6 30 41.1 31.6 43C33 40.6 36.6 41.3 37.6 44.5"/>',  # الخام
+            '<circle cx="29" cy="53.3" r="1.6"/>', '<circle cx="35" cy="53.3" r="1.6"/>']
+
+def mn_explore():   # استكشاف المعادن: عدسة مكبّرة فوق حجر كريم + بريق
+    c, r = (26, 26), 16
+    return [f'<circle cx="{c[0]}" cy="{c[1]}" r="{r}"/>',
+            f'<g transform="translate({f(c[0]+r*0.7071)} {f(c[1]+r*0.7071)}) rotate(-45)">'
+            '<path d="M0 0V3.5"/><rect x="-3.4" y="3.5" width="6.8" height="18" rx="3.4"/></g>',
+            '<path d="M18.5 23L22.5 17.5H29.5L33.5 23L26 33.5Z"/>',              # الحجر الكريم
+            '<path d="M18.5 23H33.5M24.2 23L26 17.5L27.8 23M24.2 23L26 33.5L27.8 23" stroke-width="1.7"/>',
+            '<path d="M52 4.5V13.5M47.5 9H56.5"/>',                                # بريق
+            '<path d="M58 18.5V22.5M56 20.5H60" stroke-width="1.8"/>']
+
+def mn_maint():   # الصيانة الميكانيكية والكهربائية: مفتاح ربط ومفك متقاطعان + برق
+    wrench = ("M-22 -3L10.58 -3A8 8 0 0 1 24.55 -4.59L19.5 -2.4L19.5 2.4L24.55 4.59"
+              "A8 8 0 0 1 10.58 3L-22 3A3 3 0 0 1 -22 -3Z")
+    sd = ['<rect x="-25" y="-4.6" width="18" height="9.2" rx="3.2"/>',              # مقبض المفك
+          '<path d="M-21 0H-11" stroke-width="1.7"/>',
+          '<path d="M-7 0H19.5"/>',                                                   # الساق
+          '<path d="M19.5 -2.1H22.5L25 0L22.5 2.1H19.5Z" stroke-width="1.9"/>']        # الرأس
+    return ['<defs><mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">'
+            '<rect width="64" height="64" fill="#fff" stroke="none"/>'
+            f'<path transform="translate(32 32) rotate(-45)" d="{wrench}" fill="#000" stroke="#000" stroke-width="7"/>'
+            '</mask></defs>',
+            '<g mask="url(#cut)"><g transform="translate(32 32) rotate(-135)">' + "".join(sd) + '</g></g>',
+            f'<path transform="translate(32 32) rotate(-45)" d="{wrench}"/>',
+            '<path d="M34.2 3.5L27.6 13.6H32.2L30.4 21.5L37 11.4H32.4Z"/>']            # البرق
+
 ICONS = {
     "drilling":    ("الحفر والتدخل في الآبار", drilling),
     "elec-mech":   ("الهندسة الكهربائية والميكانيكية", elec_mech),
@@ -182,6 +231,10 @@ ICONS = {
     "m-elec":      ("تقنية الهندسة البحرية – الكهرباء", m_elec),
     "m-weld":      ("تقنية الهندسة البحرية – اللحام", m_weld),
     "m-pipe":      ("تقنية الهندسة البحرية – الأنابيب", m_pipe),
+    "mn-surface":  ("التعدين فوق سطح الأرض", mn_surface),
+    "mn-underground": ("الحفر تحت سطح الأرض", mn_underground),
+    "mn-explore":  ("استكشاف المعادن", mn_explore),
+    "mn-maint":    ("الصيانة الميكانيكية والكهربائية", mn_maint),
 }
 
 def svg(parts, color="#FFFFFF", size=512):
