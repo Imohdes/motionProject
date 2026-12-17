@@ -125,6 +125,53 @@ def electricity():
             '<path d="M33.8 19L28 28.2H32.3L30.6 35L36.6 25.5H32.3Z"/>',  # البرق
             '<path d="M32 38.5V45C32 51 40 50.5 44 53C47 55 47.5 57.5 47.5 59.5"/>']  # السلك
 
+# ---------- مسارات الهندسة البحرية: رمز التخصص + موجة بحرية تحت ----------
+def wave_line(y=56):
+    return "M5 %s" % y + "".join(" q4.5 -3.6 9 0" if i % 2 == 0 else " q4.5 3.6 9 0" for i in range(6))
+
+def m_elec():   # كهرباء: قابس + برق
+    return ['<path d="M26 5V13M38 5V13"/>',
+            '<path d="M19 13H45V23C45 30.2 39.2 36 32 36C24.8 36 19 30.2 19 23Z"/>',
+            '<path d="M33.8 17L28 26.2H32.3L30.6 33L36.6 23.5H32.3Z"/>',
+            '<path d="M32 36V45"/>',
+            f'<path d="{wave_line()}"/>']
+
+def m_weld():   # لحام: مسدس لحام + شرر + خط لحام
+    T = (21, 41.5); ang = math.radians(-50)
+    u = (math.cos(ang), math.sin(ang)); n = (-u[1], u[0])
+    P = lambda d, w: (T[0] + u[0]*d + n[0]*w, T[1] + u[1]*d + n[1]*w)
+    pt = lambda q: f"{f(q[0])} {f(q[1])}"
+    nozzle = f"M{pt(P(2.2,2.4))}L{pt(P(11,4.3))}L{pt(P(11,-4.3))}L{pt(P(2.2,-2.4))}Z"
+    body = f"M{pt(P(12.8,3.7))}L{pt(P(33,3.7))}A3.7 3.7 0 0 0 {pt(P(33,-3.7))}L{pt(P(12.8,-3.7))}Z"
+    trig = f"M{pt(P(19,3.7))}L{pt(P(21.5,8))}L{pt(P(25,3.7))}"
+    e = P(36.7, 0)
+    hose = f"M{pt(e)}C{f(e[0]+3)} {f(e[1]-3)} {f(e[0]+6)} {f(e[1]-1)} {f(e[0]+9)} {f(e[1]-4)}"
+    sparks, S = [], (T[0], T[1] + 1.5)
+    for a_deg in (180, 208, 236, 264):
+        a_ = math.radians(a_deg)
+        sparks.append(f"M{f(S[0]+4.5*math.cos(a_))} {f(S[1]+4.5*math.sin(a_))}L{f(S[0]+10.5*math.cos(a_))} {f(S[1]+10.5*math.sin(a_))}")
+    return [f'<path d="{nozzle}"/>', f'<path d="{body}"/>', f'<path d="{trig}"/>', f'<path d="{hose}"/>',
+            f'<path d="M{pt(T)}L{pt(P(2.2,0))}"/>',
+            f'<path d="{"".join(sparks)}"/>',
+            '<circle cx="8" cy="36" r="1.2" fill="#fff" stroke="none"/>',
+            '<circle cx="11.5" cy="29.5" r="1.2" fill="#fff" stroke="none"/>',
+            '<path d="M6 46H58"/>',
+            '<path d="M27 46a2.6 2.6 0 0 1 5.2 0a2.6 2.6 0 0 1 5.2 0a2.6 2.6 0 0 1 5.2 0a2.6 2.6 0 0 1 5.2 0"/>',
+            f'<path d="{wave_line()}"/>']
+
+def m_pipe():   # أنابيب: أنبوب بكوع + صمام بعجلة
+    return ['<path d="M8 21H14M24 21H29M32 21H38M8 29H14M24 29H29M32 29H38"/>',
+            '<path d="M38 21A12 12 0 0 1 50 33M38 29A4 4 0 0 1 42 33"/>',
+            '<path d="M42 33V44M50 33V44"/>',
+            '<rect x="39" y="44" width="14" height="3.6" rx="1"/>',
+            '<rect x="4.5" y="18" width="3.6" height="14" rx="1"/>',
+            '<rect x="29" y="18" width="3" height="14" rx="1"/>',
+            '<rect x="14" y="18" width="10" height="14" rx="2"/>',
+            '<path d="M19 18V12.5"/>',
+            '<circle cx="19" cy="8" r="4.5"/>',
+            '<path d="M19 3.5V12.5M14.5 8H23.5"/>',
+            f'<path d="{wave_line()}"/>']
+
 ICONS = {
     "drilling":    ("الحفر والتدخل في الآبار", drilling),
     "elec-mech":   ("الهندسة الكهربائية والميكانيكية", elec_mech),
@@ -132,6 +179,9 @@ ICONS = {
     "renewable":   ("الطاقة المتجددة", renewable),
     "marine":      ("تقنية الهندسة البحرية", marine),
     "electricity": ("الكهرباء", electricity),
+    "m-elec":      ("تقنية الهندسة البحرية – الكهرباء", m_elec),
+    "m-weld":      ("تقنية الهندسة البحرية – اللحام", m_weld),
+    "m-pipe":      ("تقنية الهندسة البحرية – الأنابيب", m_pipe),
 }
 
 def svg(parts, color="#FFFFFF", size=512):
