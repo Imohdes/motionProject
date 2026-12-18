@@ -196,12 +196,9 @@ def place(arr, scale, dx, dy, w, h):
                           borderMode=cv2.BORDER_CONSTANT, borderValue=0)
 
 
-def build(s):
-    name, size = s["name"], layout.SIZES[s["size"]]
-    w, h = size["w"], size["h"]
-    bg = load(os.path.join(BACKGROUNDS, size["background"]), "RGB")
-    rng = np.random.default_rng(sum(name.encode()))
-
+def cutout(s):
+    """The scene cut out of its sky, at the scene image's own size: (colour, alpha)."""
+    name = s["name"]
     img = load(os.path.join(SCENES_DIR, name + ".jpg"), "RGB")
     if s.get("marks"):
         img = remove_marks(to8(img), s["marks"]).astype(np.float32) / 255
@@ -212,7 +209,15 @@ def build(s):
         erase = load(erase_path, "L") > 0.5
     a_src = matte(img, sky, s["island"], s.get("holes", ()),
                   s.get("side_fade", 260), s.get("width", 0.5), erase)
-    fg_src = decontaminate(img, a_src)
+    return decontaminate(img, a_src), a_src
+
+
+def build(s):
+    name, size = s["name"], layout.SIZES[s["size"]]
+    w, h = size["w"], size["h"]
+    bg = load(os.path.join(BACKGROUNDS, size["background"]), "RGB")
+    rng = np.random.default_rng(sum(name.encode()))
+    fg_src, a_src = cutout(s)
 
     # Island centre and underside, measured on the matte.
     solid = a_src > 0.5

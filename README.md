@@ -54,3 +54,23 @@ with the sky removed so the top of each image is free for text:
 python scripts/build_scenes.py            # all four
 python scripts/build_scenes.py metro      # one
 ```
+
+## Posters (جناح الصندوق)
+
+Four pavilion posters at the scene sizes (1341×2000 and 1200×2000), built from HTML/CSS layers and rendered with Chromium:
+
+```bash
+python scripts/poster_assets.py          # scene cut-outs, hands island, 3D icons -> build/posters/assets
+python scripts/build_posters.py          # -> output/posters/*.png / *.jpg
+python scripts/build_posters.py --layers # also one transparent PNG per layer group (for PSD)
+```
+
+| Poster | Size | Visual |
+|---|---|---|
+| services | 1341×2000 | hands holding the metro island, services orbiting it |
+| journey | 1200×2000 | the worker, a glowing path: يُرشد / ويُدرب / ويمكّن |
+| programmes | 1200×2000 | the training academy, 8 glass programme cards with 3D icons |
+| steps | 1341×2000 | the woman, floating stepping stones up to the compass |
+
+Headlines mix SST Arabic Bold and Light, the rest of the text is Bold, list items are Roman.
+The SST fonts are licensed: put them in `source/fonts/` locally (they are git-ignored).

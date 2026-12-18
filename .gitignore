@@ -1,3 +1,6 @@
 build/
 __pycache__/
 .venv/
+# Licensed fonts: keep them local, never in the repo
+source/fonts/*.ttf
+source/fonts/*.otf
