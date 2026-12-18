@@ -9,7 +9,7 @@ For each scene (placement in SCENES below):
   4. a few graphic elements from the identity PDFs (source/elements)
   5. export: final PNG + JPG, separate PNG layers and a layered PSD
 
-  python scripts/build_scenes.py              # all four
+  python scripts/build_scenes.py              # all (the academy only when named)
   python scripts/build_scenes.py metro        # one
 """
 import os
@@ -57,11 +57,13 @@ SCENES = [
                  (960, 385), (943, 340)]],
          elements=[("id_05", 100, 1010, 0.40, 1.0), ("ph_09", 1100, 930, 0.46, 1.0),
                    ("id_04", 1115, 1880, 0.36, 1.0)]),
-    dict(name="training", size="1200x2000", people=False, scale=0.76, centre_x=800,
-         island=(800, 1850), side_fade=280, width=0.5,
-         holes=[[(1343, 594), (1419, 594), (1414, 620), (1406, 650), (1397, 675), (1388, 694),
-                 (1380, 700), (1372, 694), (1364, 675), (1355, 650), (1348, 620)]],
-         elements=[("id_05", 1105, 620, 0.40, 1.0), ("ph_09", 110, 700, 0.46, 1.0),
+    # The academy island, kept for the programmes poster only (the 1200x2000 training scene
+    # is now the group of people built by build_training_group.py).
+    dict(name="academy", size="1200x2000", people=False, scale=0.8, poster_only=True,
+         island=(805, 1385), side_fade=40, width=0.6,
+         marks=[([(1272, 926.2), (1385, 919.9), (1385, 961.9), (1272, 968.0)], (1286, 1350))],
+         holes=[[(974, 580), (1020, 580), (1012, 612), (1000, 632), (993, 632), (983, 612)]],
+         elements=[("id_05", 1100, 930, 0.40, 1.0), ("ph_09", 105, 900, 0.46, 1.0),
                    ("id_04", 90, 1880, 0.36, 1.0)]),
     dict(name="skyline_woman", size="1341x2000", people=True, scale=1.08,
          island=(790, 1295),
@@ -300,6 +302,8 @@ def main():
     only = sys.argv[1:]
     for s in SCENES:
         if only and not any(s["name"].startswith(o) for o in only):
+            continue
+        if s.get("poster_only") and not only:
             continue
         build(s)
 

@@ -355,7 +355,7 @@ def poster_programmes():
                       'صندوق تنمية الموارد البشرية</span>', "b")
     L["title-back"] = ctext(w, 215, 182, '<span class="b">برامج </span><span class="l grad">وممكنات</span>',
                             "b shadow")
-    img, pos = scene("training", 0.8, 1790, 600, fade=(1560, 1840), anchor="bottom")
+    img, pos = scene("academy", 0.8, 1790, 600, fade=(1560, 1840), anchor="bottom")
     L["scene"] = img
     cards = []
     cw, ch, gap_x, gap_y, top = 500, 132, 40, 26, 500

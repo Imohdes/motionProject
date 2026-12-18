@@ -35,15 +35,19 @@ with the sky removed so the top of each image is free for text:
 
 | Size | With people | Without people |
 |------|-------------|----------------|
-| 1200x2000 | `construction_worker` | `training` |
+| 1200x2000 | `construction_worker`, `training` | |
 | 1341x2000 | `skyline_woman` | `metro` |
 
 - `source/scenes/<name>.jpg`: the scene image. `construction_worker` and `skyline_woman` are
   the references as is; for `metro` the person was removed from the reference with an image
-  edit; `training` was generated in the photographic style of `skyline_woman`, with no
-  person: a curved lit walkway branching towards three worlds side by side (a glass training
-  academy with charts on its screens, a tower under construction with two cranes, office
-  headquarters by the Kingdom Centre), big in the frame and fading softly at both sides.
+  edit; `academy` (a training academy island with a graduation cap and a signpost) is only
+  used by the programmes poster and is built when named.
+- `training` is built by `scripts/build_training_group.py`: three photos (the welding
+  trainer with a trainee, a man in a wheelchair with his phone, a woman opening her car's
+  door) cut out unchanged, laid out with depth and relit as one cinematic photograph (orange
+  rim light from the left, teal and green from the right, haze, a glossy floor, welding
+  sparks, a few training panels, towers far behind out of focus); the room fades into the
+  background around them while the people stay whole.
 - `source/scenes/<name>_erase.png` (optional): parts removed from the scene, treated as sky.
 - `source/scenes/<name>_sky.png`: sky mask (SAM). The build refines it with closed-form
   matting, keys out the old gradient under the island, and adds a soft mist.
@@ -51,8 +55,9 @@ with the sky removed so the top of each image is free for text:
   same layers as PNGs in `layers/<name>/`.
 
 ```bash
-python scripts/build_scenes.py            # all four
+python scripts/build_scenes.py            # all island scenes
 python scripts/build_scenes.py metro      # one
+python scripts/build_training_group.py    # the training group
 ```
 
 ## Double-exposure portrait
