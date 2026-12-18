@@ -2,8 +2,10 @@
 
 The man from the construction scene, chest up, without the hard hat. Inside him, in our
 warm miniature style and with no people, three layers from bottom to top: a modern training
-hall (training), a career signpost with profession symbols and a faint silhouette in a hard
-hat (guidance), a modern office workspace (empowerment). The Riyadh skyline (Kingdom Centre,
+hall (training), a construction site with a welder in a hard hat seen only as a silhouette
+(guidance), a modern office workspace (empowerment). The gold is balanced towards the
+background's teal and blue, and a subtle rim light runs along him: orange from the left,
+green from the right. The Riyadh skyline (Kingdom Centre,
 Al Faisaliyah, a crane) stands behind him; neon identity elements around him.
 
 Sources (source/scenes):
@@ -103,7 +105,35 @@ def cutout():
     unmixed = np.clip(bg + (img - bg) / np.maximum(a, 0.08)[..., None], 0, 1)
     low = smoothstep(KEY_FROM[0] - 200, KEY_FROM[0], ys)[..., None]
     fg = fg * (1 - low) + unmixed * low
-    return fg.astype(np.float32), a
+    return fg.astype(np.float32), a, person.astype(np.float32)
+
+
+def grade(rgb, amount):
+    """Balance the gold like the other scenes (cool glass and mist, warm lights): warm hues
+    lose a little saturation, mids and the cream fog cool towards teal and blue, contrast
+    comes up; only the brightest lights keep their warmth. `amount` is 0..1 per pixel."""
+    hsv = cv2.cvtColor(np.clip(rgb, 0, 1).astype(np.float32), cv2.COLOR_RGB2HSV)
+    hue, sat, val = hsv[..., 0], hsv[..., 1], hsv[..., 2]
+    warm = np.exp(-((hue - 38) / 24) ** 2)
+    hsv[..., 1] = sat * (1 - 0.3 * warm)
+    out = cv2.cvtColor(hsv, cv2.COLOR_HSV2RGB)
+    cool = out * np.array([0.86, 0.99, 1.1], np.float32) + np.array([0, 0.01, 0.04], np.float32)
+    cool = 0.5 + (cool - 0.5) * 1.12
+    keep = smoothstep(0.93, 1.0, val)[..., None] * smoothstep(0.25, 0.5, sat)[..., None]
+    cooled = cool * (1 - keep) + out * keep
+    return np.clip(rgb * (1 - amount[..., None]) + cooled * amount[..., None], 0, 1)
+
+
+def rim_light(person, cx, top_band):
+    """Thin rim on his outline, orange from the left and green from the right, strongest
+    on the head and shoulders; returns (inside rim, outside spill) per colour side."""
+    edge = np.hypot(cv2.Sobel(blur(person, 3), cv2.CV_32F, 1, 0), cv2.Sobel(blur(person, 3), cv2.CV_32F, 0, 1))
+    rim = person * np.clip(edge / 0.08, 0, 1)
+    rim = np.clip(blur(rim, 2.5) * 1.6, 0, 1) * top_band
+    xs = np.arange(W, dtype=np.float32)[None, :]
+    right = smoothstep(cx - 90, cx + 90, xs)
+    spill = np.clip(blur(rim, 18) * 2.2, 0, 1) * (1 - person)
+    return rim * (1 - right), rim * right, spill * (1 - right), spill * right
 
 
 def place(arr, sc, dx, dy):
@@ -113,7 +143,7 @@ def place(arr, sc, dx, dy):
 
 
 def main():
-    fg_src, a_src = cutout()
+    fg_src, a_src, p_src = cutout()
     head = load(os.path.join(SRC, NAME + "_person.png"), "L")
     rows = np.flatnonzero((head > 0.5).sum(1) > 20)
     dx = W / 2 - CENTRE_X * SCALE
@@ -121,15 +151,33 @@ def main():
     FADE = (dy + FADE_SRC[0] * SCALE, dy + FADE_SRC[1] * SCALE)
     fg = np.clip(place(fg_src, SCALE, dx, dy), 0, 1)
     a_full = np.clip(place(a_src, SCALE, dx, dy), 0, 1)
+    p_full = np.clip(place(p_src, SCALE, dx, dy), 0, 1)
     ys = np.arange(H, dtype=np.float32)[:, None]
     a = a_full * (1 - smoothstep(FADE[0], FADE[1], ys))
+
+    # Colour balance: the journey inside him and the skyline cool down, his face less so.
+    collar = dy + 760 * SCALE
+    head = 1 - smoothstep(collar - 40, collar + 60, ys)
+    city = np.clip(a_full - p_full, 0, 1)
+    amount = np.clip(p_full * (1 - head) * 0.9 + p_full * head * 0.3 + city * 0.55, 0, 1)
+    fg = grade(fg, amount)
+
+    # Rim light: orange from the left, green from the right.
+    band = 1 - smoothstep(dy + 1150 * SCALE, dy + 1650 * SCALE, ys)
+    rl, rr, sl, sr = rim_light(p_full, W / 2, band)
+    orange, green = hexrgb("#ff9548"), hexrgb("#57ffb4")
+    fg = screen(fg, orange * rl[..., None], 1.0)
+    fg = screen(fg, green * rr[..., None], 0.95)
 
     bg = load(os.path.join(BACKGROUNDS, "liqaat_bg_1200x2000.jpg"), "RGB")
     # Light: identity rays from the top, a warm glow behind him, a mint halo around his head.
     r_rgb, r_a = rays_layer(W, H)
     base, _ = over(bg, np.ones((H, W), np.float32), r_rgb, r_a * 0.55)
-    base = screen(base, hexrgb("#ffdc96") * blur(a, 70)[..., None], 0.3)
-    base = screen(base, hexrgb("#9ff3d2") * blur(a, 180)[..., None], 0.2)
+    base = screen(base, hexrgb("#ffdc96") * blur(a, 70)[..., None], 0.16)
+    base = screen(base, hexrgb("#9ff3d2") * blur(a, 180)[..., None], 0.22)
+    # The rim lights spill a little onto the background around him.
+    base = screen(base, orange * sl[..., None], 0.6)
+    base = screen(base, green * sr[..., None], 0.55)
     halo = np.zeros((H, W), np.float32)
     cv2.circle(halo, (W // 2, HEAD_TOP + 130), 190, 1.0, -1)
     base = screen(base, hexrgb("#bfffe6") * blur(halo, 90)[..., None], 0.3)

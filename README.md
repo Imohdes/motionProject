@@ -60,9 +60,10 @@ python scripts/build_scenes.py metro      # one
 `python scripts/build_double_exposure.py` → `output/scenes/1200x2000/career_journey_liqaat_1200x2000.*`
 (PNG, JPG, layered PSD and PNG layers). The man from the construction scene, chest up, without
 the hard hat; inside him, in our warm miniature style and with no people, three layers: a
-modern training hall (training), a career signpost with profession symbols and a faint
-silhouette in a hard hat (guidance), a modern office (empowerment); the Riyadh skyline
-behind him; neon identity elements around him; no text.
+modern training hall (training), a construction site with a welder in a hard hat seen only as
+a silhouette (guidance), a modern office (empowerment); colours balanced away from gold; a
+subtle rim light, orange from the left and green from the right; the Riyadh skyline behind
+him; neon identity elements around him; no text.
 
 ## Posters (جناح الصندوق)
 
