@@ -34,6 +34,8 @@ OUT = os.path.join(ROOT, "output", "scenes")
 # source/scenes/<name>_erase.png (optional): parts taken out of the scene (they become sky).
 # holes: sky seen through a building (the Kingdom Centre arch), polygons in the scene image.
 # island: rough centre x and bottom y of the island in the scene image (px), for the matte.
+# centre_x (optional): the scene image's x that lands in the middle of the canvas (else the
+#   centre of the island's underside).
 # plaza: (y0, y1, top) for a wide plaza instead of an island: the floor is fully visible above
 #   source row y0 and gone at y1, and from row `top` down its outline rounds off (an ellipse
 #   `width` wide); no island underside is looked for.
@@ -55,12 +57,11 @@ SCENES = [
                  (960, 385), (943, 340)]],
          elements=[("id_05", 100, 1010, 0.40, 1.0), ("ph_09", 1100, 930, 0.46, 1.0),
                    ("id_04", 1115, 1880, 0.36, 1.0)]),
-    dict(name="training", size="1200x2000", people=False, scale=0.43,
-         island=(1536, 1470), side_fade=200, width=0.6, plaza=(1330, 1500, 1490),
-         bottom_at=1800, fade=(90, 30),
-         holes=[[(1766, 584), (1831, 584), (1828, 600), (1822, 620), (1814, 640), (1805, 656),
-                 (1798, 664), (1791, 656), (1783, 640), (1775, 620), (1769, 600)]],
-         elements=[("id_05", 1100, 930, 0.40, 1.0), ("ph_09", 105, 900, 0.46, 1.0),
+    dict(name="training", size="1200x2000", people=False, scale=0.76, centre_x=800,
+         island=(800, 1850), side_fade=280, width=0.5,
+         holes=[[(1343, 594), (1419, 594), (1414, 620), (1406, 650), (1397, 675), (1388, 694),
+                 (1380, 700), (1372, 694), (1364, 675), (1355, 650), (1348, 620)]],
+         elements=[("id_05", 1105, 620, 0.40, 1.0), ("ph_09", 110, 700, 0.46, 1.0),
                    ("id_04", 90, 1880, 0.36, 1.0)]),
     dict(name="skyline_woman", size="1341x2000", people=True, scale=1.08,
          island=(790, 1295),
@@ -242,7 +243,7 @@ def build(s):
     rows = np.flatnonzero(solid.sum(axis=1) > 40)
     bot_src = rows[-1]
     cols = np.flatnonzero(solid[bot_src - 260:bot_src - 40].any(axis=0))
-    cx_src = (cols[0] + cols[-1]) / 2
+    cx_src = s.get("centre_x", (cols[0] + cols[-1]) / 2)
     sc = s["scale"]
     dx = w / 2 - cx_src * sc
     dy = BOTTOM_AT - bot_src * sc
