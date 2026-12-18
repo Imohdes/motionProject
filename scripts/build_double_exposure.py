@@ -1,8 +1,9 @@
 """Double-exposure portrait on the Liqaat background (1200x2000), no text.
 
 The man from the construction scene, chest up, without the hard hat. Inside him a simple
-double exposure of his journey, no people: a graduation cap, a glowing trail rising past a
-compass, a paper plane flying into the sunrise. The Riyadh skyline (Kingdom Centre,
+double exposure of his journey, no people: a small staircase in a sunset sky with a
+graduation cap (learning), golden gears (training) and an open door of light (the future)
+on its steps. The Riyadh skyline (Kingdom Centre,
 Al Faisaliyah, a crane) stands behind him; neon identity elements around him.
 
 Sources (source/scenes):

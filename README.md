@@ -59,9 +59,9 @@ python scripts/build_scenes.py metro      # one
 
 `python scripts/build_double_exposure.py` → `output/scenes/1200x2000/career_journey_liqaat_1200x2000.*`
 (PNG, JPG, layered PSD and PNG layers). The man from the construction scene, chest up, without
-the hard hat; inside him a simple double exposure with no people (a graduation cap, a trail
-of light rising past a compass, a paper plane flying into the sunrise); the Riyadh skyline
-behind him; neon identity elements around him; no text.
+the hard hat; inside him a simple double exposure with no people: a small staircase in a
+sunset sky with a graduation cap, golden gears and an open door of light on its steps; the
+Riyadh skyline behind him; neon identity elements around him; no text.
 
 ## Posters (جناح الصندوق)
 
