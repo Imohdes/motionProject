@@ -1,5 +1,5 @@
 // Render the composition to MP4.
-//   node scripts/render.mjs [v|h|p] [--workers 3] [--url https://...] [--comp name] [--audio-only]
+//   node scripts/render.mjs [v|h|p] [--workers 3] [--url https://...] [--comp name] [--audio-only] [--silent]
 // Each worker renders a contiguous chunk of frames into its own H.264 segment; the segments are
 // then concatenated losslessly and muxed with the synthesised soundtrack (scripts/audio.py).
 import { createRequire } from 'node:module';
@@ -81,8 +81,12 @@ const segs = (await Promise.all([...Array(WORKERS).keys()].map(worker))).filter(
 await browser.close(); srv.close();
 
 writeFileSync(`${TMP}/list.txt`, segs.map(s => `file '${s}'`).join('\n'));
+if (args.includes('--silent')) {   // picture only (e.g. loops / GIF sources)
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', `${TMP}/list.txt`, '-c:v', 'copy', '-movflags', '+faststart', `${OUT}/${name}`], { stdio: 'inherit' });
+} else {
 execFileSync('python3', [`${ROOT}scripts/audio.py`, `${TMP}/cues.json`, `${TMP}/audio.wav`, String(COMP.DUR)], { stdio: 'inherit' });
 execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', `${TMP}/list.txt`, '-i', `${TMP}/audio.wav`,
   '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', `${OUT}/${name}`], { stdio: 'inherit' });
+}
 rmSync(TMP, { recursive: true, force: true });
 console.log(`wrote out/${name} in ${((Date.now() - t0) / 1000).toFixed(0)}s`);

@@ -11,11 +11,12 @@ const W = fmt === 'h' ? 1920 : 1080, H = fmt === 'h' ? 1080 : fmt === 'p' ? 1350
 const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
 page.on('console', m => console.log('[page]', m.text()));
 page.on('pageerror', e => console.log('[pageerror]', e.message));
-await page.goto(!['v', 'h', 'p'].includes(fmt) ? `${url}/src/${fmt}.html` : `${url}/src/index.html?fmt=${fmt}`);
+const [name, qs = ''] = fmt.split('?');
+await page.goto(!['v', 'h', 'p'].includes(name) ? `${url}/src/${name}.html${qs ? '?' + qs : ''}` : `${url}/src/index.html?fmt=${name}${qs ? '&' + qs : ''}`);
 await page.evaluate(() => window.compReady);
 for (const t of ts) {
   await page.evaluate(t => window.renderTime(t), +t);
-  await page.screenshot({ path: `${out}/${fmt}_${String(t).padStart(5, '0')}.png` });
+  await page.screenshot({ path: `${out}/${name}_${String(t).padStart(5, '0')}.png` });
 }
 await browser.close(); srv.close();
 console.log('done', ts.length);
