@@ -10,7 +10,7 @@ For each scene (placement in SCENES below):
   5. export: final PNG + JPG, separate PNG layers and a layered PSD
 
   python scripts/build_scenes.py              # all (the academy only when named)
-  python scripts/build_scenes.py metro        # one
+  python scripts/build_scenes.py skyline      # one
 """
 import os
 import sys
@@ -70,11 +70,6 @@ SCENES = [
          holes=[[(945, 438), (1015, 438), (1000, 505), (982, 540), (975, 540), (960, 505)]],
          elements=[("id_05", 110, 1000, 0.44, 1.0), ("ph_09", 1235, 920, 0.5, 1.0),
                    ("id_04", 1245, 1880, 0.38, 1.0)]),
-    dict(name="metro", size="1341x2000", people=False, scale=1.1,
-         island=(810, 1305),
-         holes=[[(938, 430), (1010, 430), (1000, 495), (985, 535), (975, 535), (957, 495)]],
-         elements=[("id_05", 1235, 1000, 0.44, 1.0), ("ph_09", 110, 930, 0.5, 1.0),
-                   ("id_04", 100, 1880, 0.38, 1.0)]),
 ]
 
 

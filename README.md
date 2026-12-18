@@ -30,17 +30,16 @@ python scripts/build.py            # element positions: scripts/layout.py
 
 ## Floating-island scenes (`output/scenes/<size>/`)
 
-Four scenes in the style of the island references, on the same two Liqaat backgrounds,
+Scenes in the style of the island references, on the same two Liqaat backgrounds,
 with the sky removed so the top of each image is free for text:
 
 | Size | With people | Without people |
 |------|-------------|----------------|
 | 1200x2000 | `construction_worker`, `training` | |
-| 1341x2000 | `skyline_woman` | `metro` |
+| 1341x2000 | `skyline_woman` | `hr_phone` |
 
 - `source/scenes/<name>.jpg`: the scene image. `construction_worker` and `skyline_woman` are
-  the references as is; for `metro` the person was removed from the reference with an image
-  edit; `academy` (a training academy island with a graduation cap and a signpost) is only
+  the references as is; `academy` (a training academy island with a graduation cap and a signpost) is only
   used by the programmes poster and is built when named.
 - `training` is built by `scripts/build_training_group.py`: three photos (the welding
   trainer with a trainee, a man in a wheelchair with his phone, a woman opening her car's
@@ -49,6 +48,11 @@ with the sky removed so the top of each image is free for text:
   welding sparks, a few training panels, towers far behind out of focus); the room fades
   into the background around them while the people stay whole. The car's badge and
   lettering are painted out.
+- `hr_phone` (in place of the metro scene) is built by `scripts/build_hr_phone.py`: a
+  floating 3D phone in chrome and warm gold with cards and round buttons around it, no text
+  anywhere (a profile, a rising chart, a checklist, a five-star candidate card) and HR icons
+  on the buttons (handshake, team, ID badge, finding a person, organisation chart, star,
+  briefcase, target, calendar, checklist); a warm glow behind it, a faded reflection under it.
 - `source/scenes/<name>_erase.png` (optional): parts removed from the scene, treated as sky.
 - `source/scenes/<name>_sky.png`: sky mask (SAM). The build refines it with closed-form
   matting, keys out the old gradient under the island, and adds a soft mist.
@@ -57,8 +61,9 @@ with the sky removed so the top of each image is free for text:
 
 ```bash
 python scripts/build_scenes.py            # all island scenes
-python scripts/build_scenes.py metro      # one
+python scripts/build_scenes.py skyline    # one
 python scripts/build_training_group.py    # the training group
+python scripts/build_hr_phone.py          # the HR phone
 ```
 
 ## Double-exposure portrait
