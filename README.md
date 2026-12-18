@@ -91,5 +91,10 @@ python scripts/build_posters.py --layers # also one transparent PNG per layer gr
 White line icons (training, empowerment, guidance) as SVG and 1024px transparent PNG:
 `python scripts/make_icons.py` → `output/icons/`.
 
+Programme icons in the same style, one per programme (empowerment, on-the-job training,
+e-learning, job-search allowance, income support, training support, career guidance, job
+accommodation), as SVG and 1024px transparent PNG in `output/icons/programmes/`, with a
+preview of all eight with their names: `python scripts/make_programme_icons.py`.
+
 Headlines mix SST Arabic Bold and Light, the rest of the text is Bold, list items are Roman.
 The SST fonts are licensed: put them in `source/fonts/` locally (they are git-ignored).
