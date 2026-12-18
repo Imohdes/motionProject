@@ -55,6 +55,13 @@ python scripts/build_scenes.py            # all four
 python scripts/build_scenes.py metro      # one
 ```
 
+## Double-exposure portrait
+
+`python scripts/build_double_exposure.py` → `output/scenes/1200x2000/career_journey_liqaat_1200x2000.*`
+(PNG, JPG, layered PSD and PNG layers). The man from the construction scene without the hard
+hat, his career journey inside his silhouette (graduation cap, training workshop,
+construction site, Riyadh skyline), neon identity elements around him, no text.
+
 ## Posters (جناح الصندوق)
 
 Four pavilion posters at the scene sizes (1341×2000 and 1200×2000), built from HTML/CSS layers and rendered with Chromium:
