@@ -1,4 +1,4 @@
-/* لقاءات القصيم 26 — «تبقى 02 يومان · للطموح لقاء ينتظر»  (1080x1920, no logos)
+/* لقاءات القصيم 26 — «تبقى 02 يومان · للطموح لقاء ينتظر»  (1080x1920, TikTok-safe logos)
  * Motion version of the supplied 4:5 post. Loops seamlessly (GIF): the background moves on a period of DUR,
  * the neon shapes and text build in, breathe, then ease out back to the bare background.
  * URL params: t=<seconds> still · ref=1 overlays the source design at 50% for alignment · gif=1 keeps the background still.
@@ -52,14 +52,16 @@ const STREAKS = [[-60, 260, 900, 0.0, 0.9], [120, 40, 1100, 0.35, 1], [380, -40,
 const ghost = (svg, x, y, w, ph) => { const e = add(root, `<div class="ghost a" style="width:${w}px;height:${w}px">${svg}</div>`); place(e, x, y); return { e, ph }; };
 const CROSS_D = 'M34 4H66V34H96V66H66V96H34V66H4V34H34Z';
 const GHOSTS = [
-  ghost(`<svg viewBox="0 0 100 100"><path d="${CROSS_D}" fill="rgba(0,50,70,.08)" stroke="rgba(0,45,70,.22)" stroke-width="2.5"/></svg>`, X(610), Y(770), 150, 0.4),
   ghost(`<svg viewBox="0 0 100 100"><path d="${CROSS_D}" fill="rgba(160,70,20,.16)" stroke="rgba(150,60,10,.18)" stroke-width="2"/></svg>`, X(185), Y(1185), 110, 2.1),
   ghost(`<svg viewBox="0 0 100 100"><path d="M10 50L88 12V88Z" fill="none" stroke="rgba(0,60,90,.35)" stroke-width="3"/></svg>`, X(228), Y(628), 64, 1.2),
   ghost(`<svg viewBox="0 0 100 100"><path d="M50 8L92 84H8Z" fill="rgba(0,50,70,.22)"/></svg>`, X(510), Y(610), 40, 3.0),
-  ghost(`<svg viewBox="0 0 100 100"><path d="M8 20L92 50L8 80Z" fill="rgba(0,60,70,.18)"/></svg>`, X(760), Y(968), 70, 4.2),
-  ghost(`<svg viewBox="0 0 100 100"><path d="${CROSS_D}" fill="none" stroke="rgba(255,255,255,.10)" stroke-width="2.5"/></svg>`, 930, 1640, 96, 5.0),
   ghost(`<svg viewBox="0 0 100 100"><path d="M50 8L92 84H8Z" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="3"/></svg>`, 170, 300, 56, 0.9),
 ];
+
+// logos — static for the whole loop, inside TikTok's safe area (clear of the top tabs, the caption and the right-hand buttons)
+const LZ = '../assets/img/teaser/';
+const LOGOS = [['logo.png', 230, 845, 272], ['logos_bottom.png', 380, 757, 1640], ['social.png', 230, 225, 1665]]
+  .map(([f, w, x, y]) => { const e = add(root, `<img class="a logo" src="${LZ}${f}" style="width:${w}px">`); place(e, x, y); T(e); return e; });
 
 // neon stepped cross (traced from the design), drawn with an outer glow line + inner white core
 const CROSS_PTS = [[490, 703], [490, 782.5], [572.5, 780], [567.5, 865], [652.5, 862.5], [650, 970], [570, 970], [567.5, 1047.5], [462.5, 1047.5],
