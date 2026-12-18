@@ -96,14 +96,21 @@ ICONS = {
         '<path d="M56,62 H24 L10,75 L24,88 H56 Z" {soft} {s}/>'
         + sparkle(104, 96, 10) + sparkle(119, 80, 5)
     )),
-    # 8 Job accommodation: the accessibility figure, with a check.
+    # 8 Job accommodation (matching): the job seeker and the employer (with a tie) in two
+    #   overlapping circles, a check where they meet.
     "job_accommodation": ("برنامج المواءمة الوظيفية", (
-        '<circle cx="60" cy="88" r="30" {soft}/>'
-        '<circle cx="54" cy="16" r="9" fill="none" {s}/>'
-        '<path d="M45,62 A30,30 0 1 0 86,103" fill="none" {s}/>'
-        '<path d="M54,32 V66 H82 L94,98 H106 M54,48 H76" fill="none" {s}/>'
-        '<path d="M92,30 L101,39 L119,19" fill="none" {s}/>'
-        + sparkle(12, 30, 7)
+        '<mask id="match"><rect x="-10" y="-10" width="150" height="150" fill="#000"/>'
+        '<circle cx="44" cy="68" r="38" fill="#fff"/></mask>'
+        '<circle cx="84" cy="68" r="38" fill="#fff" fill-opacity=".28" mask="url(#match)"/>'
+        '<circle cx="44" cy="68" r="38" fill="none" {s}/>'
+        '<circle cx="84" cy="68" r="38" fill="none" {s}/>'
+        '<circle cx="27" cy="56" r="7" fill="none" {s}/>'
+        '<path d="M15,87 V84 A12,12 0 0 1 39,84 V87" fill="none" {s}/>'
+        '<circle cx="101" cy="56" r="7" fill="none" {s}/>'
+        '<path d="M89,87 V84 A12,12 0 0 1 113,84 V87" fill="none" {s}/>'
+        '<path d="M101,75 L98,80 L101,88 L104,80 Z" fill="#fff"/>'
+        '<path d="M56,69 L62,75 L72,63" fill="none" {s}/>'
+        + sparkle(112, 18, 9) + sparkle(124, 34, 4)
     )),
 }
 
