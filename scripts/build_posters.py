@@ -237,47 +237,96 @@ def poster_services():
 
 # ---------------------------------------------------------------- 2. your journey companion
 
-def station(cx, y, name, label, size=170):
-    disc = ('<div class="abs" style="left:%dpx;top:%dpx;width:%dpx;height:%dpx;border-radius:50%%;'
-            'background:radial-gradient(closest-side, rgba(220,255,240,.75), rgba(159,243,210,.3) 60%%, '
-            'rgba(159,243,210,.05) 100%%);border:2.5px solid rgba(255,255,255,.6);'
-            'box-shadow:0 0 50px rgba(159,243,210,.6), inset 0 0 22px rgba(255,255,255,.35)"></div>'
-            % (cx - 120, y + size - 44, 240, 70))
-    ic = ('<img class="abs icon3d" src="%s" style="left:%dpx;top:%dpx;width:%dpx">'
-          % (icon(name), cx - size / 2, y, size))
-    lab = ('<div class="abs t r shadow" style="left:%dpx;width:300px;top:%dpx;font-size:62px;'
-           'text-align:center">%s</div>' % (cx - 150, y + size + 46, label))
-    return disc + ic + lab
+WHITE_ICONS = os.path.join(ROOT, "output", "icons")
+
+
+def orb(cx, cy, name, label, progress, r=98):
+    """A frosted glass orb with a white line icon, a progress ring (how far along the
+    journey this step is) and its label underneath."""
+    ring_r = r + 16
+    circ = 2 * math.pi * ring_r
+    return (
+        glow(cx, cy, r * 1.9, "159,243,210", 0.45)
+        + '<div class="abs" style="left:%dpx;top:%dpx;width:%dpx;height:%dpx;border-radius:50%%;'
+          'background:radial-gradient(circle at 32%% 26%%, rgba(255,255,255,.5), rgba(255,255,255,.1) 55%%, '
+          'rgba(159,243,210,.22) 100%%);border:2px solid rgba(255,255,255,.65);'
+          '-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);'
+          'box-shadow:0 0 70px rgba(159,243,210,.55), 0 30px 60px rgba(0,30,70,.3), '
+          'inset 0 -14px 34px rgba(0,60,100,.28), inset 0 10px 24px rgba(255,255,255,.4)"></div>'
+          % (cx - r, cy - r, 2 * r, 2 * r)
+        + '<svg class="abs" width="%d" height="%d" style="left:%dpx;top:%dpx;overflow:visible">'
+          '<defs><linearGradient id="rg%d" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/>'
+          '<stop offset="1" stop-color="#9ff3d2"/></linearGradient></defs>'
+          '<circle cx="%d" cy="%d" r="%d" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="3"/>'
+          '<circle cx="%d" cy="%d" r="%d" fill="none" stroke="url(#rg%d)" stroke-width="6" '
+          'stroke-linecap="round" stroke-dasharray="%.1f %.1f" transform="rotate(-90 %d %d)" '
+          'style="filter:drop-shadow(0 0 8px #9ff3d2)"/></svg>'
+          % (2 * ring_r + 20, 2 * ring_r + 20, cx - ring_r - 10, cy - ring_r - 10, cx,
+             ring_r + 10, ring_r + 10, ring_r,
+             ring_r + 10, ring_r + 10, ring_r, cx, circ * progress, circ, ring_r + 10, ring_r + 10)
+        + '<img class="abs" src="%s" style="left:%dpx;top:%dpx;width:%dpx;'
+          'filter:drop-shadow(0 0 14px rgba(190,255,230,.85)) drop-shadow(0 6px 10px rgba(0,40,80,.35))">'
+          % (url(os.path.join(WHITE_ICONS, name + ".png")), cx - r * 0.62, cy - r * 0.62, r * 1.24)
+        + '<div class="abs t r shadow" style="left:%dpx;width:320px;top:%dpx;font-size:64px;'
+          'text-align:center">%s</div>' % (cx - 160, cy + r + 30, label))
+
+
+def light_trail(w, h, d, sparkles):
+    """A light-painting trail: warm gold into mint, a wide glow, a bright core, sparkles."""
+    out = ['<svg class="abs" width="%d" height="%d" style="left:0;top:0;overflow:visible"><defs>'
+           '<linearGradient id="lt" gradientUnits="userSpaceOnUse" x1="640" y1="1250" x2="0" y2="1800">'
+           '<stop offset="0" stop-color="#ffd58c"/><stop offset=".45" stop-color="#bfffe6"/>'
+           '<stop offset="1" stop-color="#6fdcff"/></linearGradient>'
+           '<filter id="lb" x="-20%%" y="-20%%" width="140%%" height="140%%"><feGaussianBlur stdDeviation="14"/></filter>'
+           '<filter id="lm" x="-20%%" y="-20%%" width="140%%" height="140%%"><feGaussianBlur stdDeviation="4"/></filter>'
+           '</defs>' % (w, h),
+           '<path d="%s" fill="none" stroke="url(#lt)" stroke-width="34" opacity=".45" filter="url(#lb)" '
+           'style="mix-blend-mode:screen"/>' % d,
+           '<path d="%s" fill="none" stroke="url(#lt)" stroke-width="10" opacity=".8" filter="url(#lm)"/>' % d,
+           '<path d="%s" fill="none" stroke="#fffdf4" stroke-width="3.5" stroke-linecap="round"/>' % d]
+    for (x, y, r) in sparkles:
+        out.append('<path d="M{x},{t} Q{x},{y} {rr},{y} Q{x},{y} {x},{b} Q{x},{y} {l},{y} Q{x},{y} {x},{t} Z" '
+                   'fill="#fff" style="filter:drop-shadow(0 0 8px #bfffe6)"/>'
+                   .format(x=x, y=y, t=y - r, b=y + r, l=x - r, rr=x + r))
+    out.append('</svg>')
+    return "".join(out)
 
 
 def poster_journey():
     w, h = 1200, 2000
     L = {}
     L["background"] = background(w, h)
-    L["light"] = (rays(w, 0.65) + glow(600, 760, 430, "255,220,160", 0.42)
-                  + glow(600, 900, 700, "159,243,210", 0.18))
-    L["title-back"] = (ctext(w, 120, 140, "رفيق", "l grad shadow")
-                       + ctext(w, 255, 300, "مسيرتك", "b shadow"))
-    img, pos = scene("construction_worker", 1.08, 520, 600, fade=(1330, 1610))
+    L["light"] = (rays(w, 0.7) + glow(640, 860, 480, "255,215,150", 0.5)
+                  + glow(600, 1000, 760, "159,243,210", 0.2) + streak(600, 548, 1100, 0.75))
+    # The title sits behind the island: the Kingdom Centre rises through "مسيرتك" and the
+    # word shows through its arch.
+    L["title-back"] = (ctext(w, 110, 140, "رفيق", "l grad shadow")
+                       + ctext(w, 235, 300, "مسيرتك", "b shadow"))
+    sc = 0.88
+    img, pos = scene("journey", sc, 462, 600, fade=(1300, 1480))
     L["scene"] = img
-    # The journey: a glowing path through the three stations (read right to left).
-    path = "M 1230 1520 C 1080 1560, 1010 1690, 930 1760 S 720 1700, 600 1760 S 380 1850, 270 1760 S 60 1640, -40 1700"
+    # The companion: the floating compass light on the island leads a light trail out of
+    # the scene, down through the three steps of the journey (right to left).
+    comp = (pos["left"] + 908 * sc, pos["top"] + 1175 * sc)
+    o = [(955, 1712), (600, 1712), (245, 1712)]
+    d = ("M %d %d C %d %d, %d %d, %d %d C %d %d, %d %d, %d %d C %d %d, %d %d, %d %d C %d %d, %d %d, %d %d"
+         % (comp[0], comp[1], comp[0] + 120, comp[1] + 60, 1060, 1420, o[0][0], o[0][1],
+            o[0][0] - 70, o[0][1] + 140, o[1][0] + 110, o[1][1] + 110, o[1][0], o[1][1],
+            o[1][0] - 110, o[1][1] - 110, o[2][0] + 110, o[2][1] - 110, o[2][0], o[2][1],
+            o[2][0] - 80, o[2][1] + 120, 40, 1860, -60, 1820))
+    sparkles = [(comp[0] + 150, comp[1] + 90, 9), (1045, 1520, 12), (780, 1790, 8), (420, 1632, 10),
+                (130, 1820, 9), (1110, 1640, 6)]
     L["graphics"] = (
-        '<svg class="abs" width="%d" height="%d" style="left:0;top:0"><defs>'
-        '<linearGradient id="jg" x1="1" x2="0"><stop offset="0" stop-color="#ffb565"/>'
-        '<stop offset=".5" stop-color="#9ff3d2"/><stop offset="1" stop-color="#5ad1ff"/></linearGradient>'
-        '<filter id="jb"><feGaussianBlur stdDeviation="9"/></filter></defs>'
-        '<path d="%s" fill="none" stroke="url(#jg)" stroke-width="16" opacity=".6" filter="url(#jb)"/>'
-        '<path d="%s" fill="none" stroke="url(#jg)" stroke-width="4" stroke-linecap="round" '
-        'stroke-dasharray="3 16"/></svg>' % (w, h, path, path)
-        + station(930, 1580, "compass", "يُرشد") + station(600, 1590, "gradcap", "ويُدرب")
-        + station(270, 1580, "rocket", "ويمكّن")
-        + sprite("id_05", 105, 900, 140) + sprite("ph_09", 1100, 860, 140)
-        + bokeh(w, h, 2, 55, (40, 600, 1160, 1500)))
-    L["graphics"] = ('<div class="abs glass" style="left:%dpx;top:1438px;width:740px;height:98px;'
-                     'border-radius:60px"></div>' % ((w - 740) / 2)) + L["graphics"]
-    L["text"] = ctext(w, 1462, 50, "في رحلتك التعليمية والمهنية", "b")
-    L["light"] += streak(600, 600, 1000, 0.6)
+        glow(comp[0], comp[1], 140, "255,230,170", 0.7)
+        + light_trail(w, h, d, sparkles)
+        + '<div class="abs glass" style="left:%dpx;top:1462px;width:760px;height:100px;border-radius:60px">'
+          '</div>' % ((w - 760) / 2)
+        + orb(o[0][0], o[0][1], "guidance", "يُرشد", 1 / 3, 92)
+        + orb(o[1][0], o[1][1], "training", "ويُدرب", 2 / 3, 92)
+        + orb(o[2][0], o[2][1], "empowerment", "ويمكّن", 1.0, 92)
+        + sprite("id_05", 95, 700, 130) + sprite("ph_09", 1115, 690, 130)
+        + bokeh(w, h, 2, 60, (40, 600, 1160, 1580)))
+    L["text"] = ctext(w, 1488, 50, "في رحلتك التعليمية والمهنية", "b")
     L["fx"] = fx(w, h)
     return "journey", w, h, L
 

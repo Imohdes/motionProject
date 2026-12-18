@@ -73,18 +73,28 @@ def hands():
 
 
 def main():
+    """All assets, or only the scenes named on the command line (info.json is updated)."""
+    only = sys.argv[1:]
     os.makedirs(OUT, exist_ok=True)
+    info_path = os.path.join(OUT, "info.json")
     info = {}
-    icons()
+    if only and os.path.exists(info_path):
+        with open(info_path) as f:
+            info = json.load(f)
+    if not only:
+        icons()
     for s in S.SCENES:
+        if only and s["name"] not in only:
+            continue
         fg, a = S.cutout(s)
         save_rgba(os.path.join(OUT, s["name"] + "_cut.png"), fg, a)
         info[s["name"]] = measure(a)
         print("cut", s["name"])
-    fg, a = hands()
-    save_rgba(os.path.join(OUT, "hands_cut.png"), fg, a)
-    info["hands"] = measure(a)
-    with open(os.path.join(OUT, "info.json"), "w") as f:
+    if not only or "hands" in only:
+        fg, a = hands()
+        save_rgba(os.path.join(OUT, "hands_cut.png"), fg, a)
+        info["hands"] = measure(a)
+    with open(info_path, "w") as f:
         json.dump(info, f, indent=1)
     print(json.dumps(info, indent=1))
 

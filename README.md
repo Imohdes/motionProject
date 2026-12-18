@@ -68,9 +68,12 @@ python scripts/build_posters.py --layers # also one transparent PNG per layer gr
 | Poster | Size | Visual |
 |---|---|---|
 | services | 1341×2000 | hands holding the metro island, services orbiting it |
-| journey | 1200×2000 | the worker, a glowing path: يُرشد / ويُدرب / ويمكّن |
+| journey | 1200×2000 | the career-journey island (university, training centre, towers), a light trail from the compass companion through glass orbs: يُرشد / ويُدرب / ويمكّن |
 | programmes | 1200×2000 | the training academy, 8 glass programme cards with 3D icons |
 | steps | 1341×2000 | the woman, floating stepping stones up to the compass |
+
+White line icons (training, empowerment, guidance) as SVG and 1024px transparent PNG:
+`python scripts/make_icons.py` → `output/icons/`.
 
 Headlines mix SST Arabic Bold and Light, the rest of the text is Bold, list items are Roman.
 The SST fonts are licensed: put them in `source/fonts/` locally (they are git-ignored).
