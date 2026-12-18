@@ -34,8 +34,9 @@ OUT = os.path.join(ROOT, "output", "scenes")
 # source/scenes/<name>_erase.png (optional): parts taken out of the scene (they become sky).
 # holes: sky seen through a building (the Kingdom Centre arch), polygons in the scene image.
 # island: rough centre x and bottom y of the island in the scene image (px), for the matte.
-# plaza: (y0, y1) for a wide plaza instead of an island: the floor is fully visible above
-#   source row y0 and gone at y1, no island underside is looked for.
+# plaza: (y0, y1, top) for a wide plaza instead of an island: the floor is fully visible above
+#   source row y0 and gone at y1, and from row `top` down its outline rounds off (an ellipse
+#   `width` wide); no island underside is looked for.
 # scale: island size on the canvas. The island's underside lands at BOTTOM_AT, so all the
 # space above it stays free for text.
 # elements: (sprite, centre x, centre y, scale, opacity) on the canvas.
@@ -54,10 +55,11 @@ SCENES = [
                  (960, 385), (943, 340)]],
          elements=[("id_05", 100, 1010, 0.40, 1.0), ("ph_09", 1100, 930, 0.46, 1.0),
                    ("id_04", 1115, 1880, 0.36, 1.0)]),
-    dict(name="training", size="1200x2000", people=False, scale=0.5,
-         island=(1344, 1250), side_fade=70, plaza=(1090, 1260), bottom_at=1830, fade=(70, 40),
-         holes=[[(1593, 334), (1646, 334), (1642, 350), (1638, 367), (1633, 383), (1628, 394),
-                 (1622, 402), (1616, 395), (1611, 384), (1606, 368), (1601, 350)]],
+    dict(name="training", size="1200x2000", people=False, scale=0.43,
+         island=(1536, 1470), side_fade=200, width=0.6, plaza=(1330, 1500, 1490),
+         bottom_at=1800, fade=(90, 30),
+         holes=[[(1766, 584), (1831, 584), (1828, 600), (1822, 620), (1814, 640), (1805, 656),
+                 (1798, 664), (1791, 656), (1783, 640), (1775, 620), (1769, 600)]],
          elements=[("id_05", 1100, 930, 0.40, 1.0), ("ph_09", 105, 900, 0.46, 1.0),
                    ("id_04", 90, 1880, 0.36, 1.0)]),
     dict(name="skyline_woman", size="1341x2000", people=True, scale=1.08,
@@ -181,8 +183,11 @@ def matte(img, sky, island, holes=(), side_fade=260, width=0.5, erase=None, plaz
     ys = np.arange(h, dtype=np.float32)[:, None]
     xs = np.arange(w, dtype=np.float32)[None, :]
     sides = smoothstep(0, side_fade, xs) * smoothstep(0, side_fade, w - xs)
-    if plaza:  # a wide plaza, not an island: its floor fades out evenly towards the bottom
-        a = obj * sides * (1 - smoothstep(plaza[0], plaza[1], ys))
+    if plaza:  # a wide plaza, not an island: its floor fades out evenly towards the bottom,
+        # and from row plaza[2] down its outline rounds off like an island's
+        y0, y1, top = plaza
+        ell = ((xs - cx) / (w * width)) ** 2 + np.clip((ys - top) / (y1 - top), 0, None) ** 2
+        a = obj * sides * (1 - smoothstep(y0, y1, ys)) * (1 - smoothstep(0.55, 1.0, ell))
         return np.clip(a, 0, 1).astype(np.float32)
     # Below the horizon only the island body stays (the old gradient and fog go).
     band = smoothstep(bottom - 430, bottom - 250, ys)
