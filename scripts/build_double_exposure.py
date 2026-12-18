@@ -1,14 +1,17 @@
 """Double-exposure portrait on the Liqaat background (1200x2000), no text.
 
-The man from the construction scene, without the hard hat. His career journey is inside
-his silhouette in three clear moments on one staircase of light: the graduate, training
-with a trainer beside him, the confident professional. The Riyadh skyline (Kingdom Centre,
+The man from the construction scene, chest up, without the hard hat. Inside him a simple
+double exposure of his journey, no people: a graduation cap, a glowing trail rising past a
+compass, a paper plane flying into the sunrise. The Riyadh skyline (Kingdom Centre,
 Al Faisaliyah, a crane) stands behind him; neon identity elements around him.
 
 Sources (source/scenes):
   career_journey.jpg          the generated image (1600x2000)
   career_journey_sky.png      SAM mask of its sky
-  career_journey_person.png   background-removal alpha of the man (its inside is filled here)
+  career_journey_person.png   background-removal alpha of the man
+
+His lower part dissolves into the old gradient: that gradient is fitted as a smooth
+surface, keyed, and unmixed from the colours before they go on our background.
 
     python scripts/build_double_exposure.py
 """
@@ -29,15 +32,16 @@ SRC = os.path.join(ROOT, "source", "scenes")
 OUT = os.path.join(ROOT, "output", "scenes", "1200x2000")
 NAME = "career_journey"
 W, H = 1200, 2000
-SCALE = 0.64          # size on the canvas
-HEAD_TOP = 740        # where the top of his head lands (the worker's visual sat here)
-CENTRE_X = 786        # body centre in the source image
-FADE_SRC = (1800, 1995)  # bottom fade, in source rows (under the graduate, to the image end)
-CITY_FADE = (1150, 1380)  # the old gradient under the skyline fades out (source rows)
+SCALE = 0.6           # size on the canvas (chest up, as the first version)
+HEAD_TOP = 700        # where the top of his head lands (as the first version)
+CENTRE_X = 790        # body centre in the source image
+FADE_SRC = (1740, 1960)  # bottom fade, in source rows (under the cap, to the image end)
+CITY_FADE = (980, 1120)  # the old gradient under the skyline fades out (source rows)
 SIDE_FADE = 200       # the skyline fades out towards the image's own left and right edges
+KEY_FROM = (1450, 1750)  # below this the man is keyed against the fitted gradient
 # The Kingdom Centre arch: sky through the building.
-HOLES = [[(998, 493), (1052, 496), (1050, 521), (1044, 553), (1036, 573), (1031, 573),
-          (1017, 546), (1004, 517)]]
+HOLES = [[(1193, 568), (1246, 571), (1244, 594), (1237, 620), (1229, 644), (1224, 645),
+          (1213, 620), (1200, 590)]]
 ELEMENTS = [  # (sprite, centre x, centre y, scale, opacity), behind him
     ("ph_09", 215, 930, 0.62, 1.0),
     ("id_00", 985, 800, 0.55, 1.0),
@@ -60,18 +64,45 @@ def filled(alpha):
     return np.maximum(alpha, blur(inside.astype(np.float32), 2))
 
 
+def fit_background(img, known, y0, degree=3, step=6):
+    """Least-squares polynomial surface through the known background pixels below row y0."""
+    h, w = known.shape
+    ys, xs = np.mgrid[y0:h:step, 0:w:step]
+    k = known[y0::step, ::step]
+    terms = lambda x, y: np.stack([x ** i * y ** j for i in range(degree + 1)  # noqa: E731
+                                   for j in range(degree + 1 - i)], -1)
+    coef, *_ = np.linalg.lstsq(terms(xs[k] / w, ys[k] / h), img[y0::step, ::step][k], rcond=None)
+    gy, gx = np.mgrid[0:h, 0:w]
+    return (terms(gx / w, gy / h).reshape(-1, coef.shape[0]) @ coef).reshape(h, w, 3).astype(np.float32)
+
+
 def cutout():
     img = load(os.path.join(SRC, NAME + ".jpg"), "RGB")
     sky = load(os.path.join(SRC, NAME + "_sky.png"), "L")
-    person = filled(load(os.path.join(SRC, NAME + "_person.png"), "L"))
+    cut = load(os.path.join(SRC, NAME + "_person.png"), "L")
+    person = filled(cut)
     h, w = sky.shape
-    city = S.sky_matte(img, S.clean_sky(sky), HOLES)
     ys = np.arange(h, dtype=np.float32)[:, None]
     xs = np.arange(w, dtype=np.float32)[None, :]
+    yy, xx = np.mgrid[0:h, 0:w]
+
+    # Where he dissolves at the bottom: key against the fitted gradient.
+    known = ((cut < 0.02) & (yy > 1050)) | (yy > 1965) | ((yy > 1650) & ((xx < 110) | (xx > w - 110)))
+    bg = fit_background(img, known, 1050)
+    key = smoothstep(0.02, 0.24, blur(np.abs(img - bg).max(-1), 6))
+    lower = smoothstep(*KEY_FROM, ys)
+    person = person * (1 - lower) + np.minimum(person, key) * lower
+
+    city = S.sky_matte(img, S.clean_sky(sky), HOLES)
     city = city * (1 - smoothstep(*CITY_FADE, ys))
     city = city * smoothstep(0, SIDE_FADE, xs) * smoothstep(0, SIDE_FADE, w - xs)
     a = np.clip(np.maximum(city, person), 0, 1).astype(np.float32)
-    return S.decontaminate(img, a), a
+
+    fg = S.decontaminate(img, a)
+    unmixed = np.clip(bg + (img - bg) / np.maximum(a, 0.08)[..., None], 0, 1)
+    low = smoothstep(KEY_FROM[0] - 200, KEY_FROM[0], ys)[..., None]
+    fg = fg * (1 - low) + unmixed * low
+    return fg.astype(np.float32), a
 
 
 def place(arr, sc, dx, dy):
@@ -104,7 +135,7 @@ def main():
 
     # Mist where the journey dissolves, in the background's own colours.
     under = a_full * smoothstep(FADE[0] - 150, FADE[1], ys)
-    mist_a = np.clip(blur(under, 45) * 0.25 + blur(under, 120) * 0.25, 0, 0.32)
+    mist_a = np.clip(blur(under, 45) * 0.18 + blur(under, 120) * 0.2, 0, 0.25)
     mist_a = (mist_a * (1 - smoothstep(FADE[1] - 80, H + 100, ys))).astype(np.float32)
     mist_rgb = (blur(bg, 60) * 0.65 + 0.35).astype(np.float32)
 
