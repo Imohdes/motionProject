@@ -1,15 +1,15 @@
 """Double-exposure portrait on the Liqaat background (1200x2000), no text.
 
-The man from the construction scene, chest up, without the hard hat. Inside him a simple
-double exposure of his journey, no people: a small staircase in a sunset sky with a
-graduation cap (learning), golden gears (training) and an open door of light (the future)
-on its steps. The Riyadh skyline (Kingdom Centre,
+The man from the construction scene, chest up, without the hard hat. Inside him, in our
+warm miniature style and with no people, three layers from bottom to top: a modern training
+hall (training), a career signpost with profession symbols and a faint silhouette in a hard
+hat (guidance), a modern office workspace (empowerment). The Riyadh skyline (Kingdom Centre,
 Al Faisaliyah, a crane) stands behind him; neon identity elements around him.
 
 Sources (source/scenes):
   career_journey.jpg          the generated image (1600x2000)
   career_journey_sky.png      SAM mask of its sky
-  career_journey_person.png   background-removal alpha of the man
+  career_journey_person.png   background-removal alpha of the man (limited to his outline)
 
 His lower part dissolves into the old gradient: that gradient is fitted as a smooth
 surface, keyed, and unmixed from the colours before they go on our background.
