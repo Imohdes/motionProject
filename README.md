@@ -45,9 +45,10 @@ with the sky removed so the top of each image is free for text:
 - `training` is built by `scripts/build_training_group.py`: three photos (the welding
   trainer with a trainee, a man in a wheelchair with his phone, a woman opening her car's
   door) cut out unchanged, laid out with depth and relit as one cinematic photograph (orange
-  rim light from the left, teal and green from the right, haze, a glossy floor, welding
-  sparks, a few training panels, towers far behind out of focus); the room fades into the
-  background around them while the people stay whole.
+  rim light from the left, teal and green from the right, haze, a light glossy floor,
+  welding sparks, a few training panels, towers far behind out of focus); the room fades
+  into the background around them while the people stay whole. The car's badge and
+  lettering are painted out.
 - `source/scenes/<name>_erase.png` (optional): parts removed from the scene, treated as sky.
 - `source/scenes/<name>_sky.png`: sky mask (SAM). The build refines it with closed-form
   matting, keys out the old gradient under the island, and adds a soft mist.

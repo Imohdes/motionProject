@@ -13,14 +13,15 @@ Sources (source/scenes):
   training_people.png   background-removal alpha of the people, the table and the car
 
 The photograph is laid on the background a little narrower than the canvas: the room
-around them fades into the background at the top, the sides and the bottom, while the
-people and the car stay whole.
+around them fades into the background at the top, the sides and the bottom, and the floor
+is kept light, while the people and the car stay whole. The car's badge is painted out.
 
     python scripts/build_training_group.py
 """
 import os
 import sys
 
+import cv2
 import numpy as np
 from PIL import Image
 
@@ -36,6 +37,9 @@ W, H = 1200, 2000
 SCALE = 0.69                     # 1600 px wide source -> 1104 px, a margin on both sides
 ROOM_TOP = (720, 1060)           # the room fades in between these canvas rows
 ROOM_BOTTOM = (1790, 2000)       # and out into the background at the bottom
+FLOOR = (1470, 1640, 0.68)       # the floor lightens between these rows, losing this much
+LOGO = [(1502, 1181, 9, 10),     # the car's badge on the boot (source px: centre, half-axes)
+        (1541, 1183, 10, 5)]     # and its model lettering
 SIDE = 150                       # side fade of the room (canvas px)
 ELEMENTS = [  # (sprite, centre x, centre y, scale, opacity)
     ("id_05", 1095, 820, 0.40, 1.0),
@@ -46,6 +50,11 @@ ELEMENTS = [  # (sprite, centre x, centre y, scale, opacity)
 
 def main():
     img = load(os.path.join(SRC, NAME + ".jpg"), "RGB")
+    # No car brand: paint the badge and lettering out of the boot.
+    hole = np.zeros(img.shape[:2], np.uint8)
+    for x, y, ax, ay in LOGO:
+        cv2.ellipse(hole, (x, y), (ax, ay), 0, 0, 360, 1, -1)
+    img = cv2.inpaint(to8(img), hole, 6, cv2.INPAINT_TELEA).astype(np.float32) / 255
     people = load(os.path.join(SRC, NAME + "_people.png"), "L")
     sw, sh = img.shape[1] * SCALE, img.shape[0] * SCALE
     dx, dy = (W - sw) / 2, H - sh
@@ -54,7 +63,8 @@ def main():
 
     ys = np.arange(H, dtype=np.float32)[:, None]
     xs = np.arange(W, dtype=np.float32)[None, :]
-    room = (smoothstep(*ROOM_TOP, ys) * (1 - smoothstep(*ROOM_BOTTOM, ys))
+    floor = 1 - FLOOR[2] * smoothstep(FLOOR[0], FLOOR[1], ys)
+    room = (smoothstep(*ROOM_TOP, ys) * (1 - smoothstep(*ROOM_BOTTOM, ys)) * floor
             * smoothstep(dx, dx + SIDE, xs) * smoothstep(dx + sw, dx + sw - SIDE, xs))
     # The people and the car stay whole, apart from the very bottom.
     keep = blur(p, 2) * (1 - smoothstep(1900, 2000, ys))
