@@ -40,11 +40,12 @@ with the sky removed so the top of each image is free for text:
 
 - `source/scenes/<name>.jpg`: the scene image. `construction_worker` and `skyline_woman` are
   the references as is; for `metro` the person was removed from the reference with an image
-  edit; `training` (a training academy with classrooms, labs and a workshop, a graduation
-  cap, stairs and a signpost with profession icons: training, empowerment and career
-  guidance) was generated in the same style.
-- `source/scenes/<name>_erase.png` (optional): parts removed from the scene, treated as sky
-  (the clock tower in `training`).
+  edit; `training` was generated in the same style as one wide panorama where three worlds
+  sit side by side and blend into each other on one glossy plaza: training (a glass academy
+  with charts on its screens and a graduation cap), guidance (a signpost with profession
+  icons in front of a construction site with a crane) and empowerment (office towers and an
+  open workspace). It is cut as a plaza (`plaza` in SCENES) whose floor fades out evenly.
+- `source/scenes/<name>_erase.png` (optional): parts removed from the scene, treated as sky.
 - `source/scenes/<name>_sky.png`: sky mask (SAM). The build refines it with closed-form
   matting, keys out the old gradient under the island, and adds a soft mist.
 - Each scene has a final PNG + JPG, a layered PSD (background, elements, scene, mist) and the

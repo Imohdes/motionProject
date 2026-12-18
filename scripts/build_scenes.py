@@ -34,13 +34,15 @@ OUT = os.path.join(ROOT, "output", "scenes")
 # source/scenes/<name>_erase.png (optional): parts taken out of the scene (they become sky).
 # holes: sky seen through a building (the Kingdom Centre arch), polygons in the scene image.
 # island: rough centre x and bottom y of the island in the scene image (px), for the matte.
+# plaza: (y0, y1) for a wide plaza instead of an island: the floor is fully visible above
+#   source row y0 and gone at y1, no island underside is looked for.
 # scale: island size on the canvas. The island's underside lands at BOTTOM_AT, so all the
 # space above it stays free for text.
 # elements: (sprite, centre x, centre y, scale, opacity) on the canvas.
-BOTTOM_AT = 1790
+BOTTOM_DEFAULT = 1790  # per scene: bottom_at
 # Smooth fade of the scene's lower part into the background: fully visible FADE[0] px above
-# the underside, gone FADE[1] px below it.
-FADE = (280, 30)
+# the underside, gone FADE[1] px below it (per scene: fade).
+FADE_DEFAULT = (280, 30)
 SCENES = [
     dict(name="construction_worker", size="1200x2000", people=True, scale=1.0,
          island=(800, 1345),
@@ -52,10 +54,10 @@ SCENES = [
                  (960, 385), (943, 340)]],
          elements=[("id_05", 100, 1010, 0.40, 1.0), ("ph_09", 1100, 930, 0.46, 1.0),
                    ("id_04", 1115, 1880, 0.36, 1.0)]),
-    dict(name="training", size="1200x2000", people=False, scale=0.8,
-         island=(805, 1385), side_fade=40, width=0.6,
-         marks=[([(1272, 926.2), (1385, 919.9), (1385, 961.9), (1272, 968.0)], (1286, 1350))],
-         holes=[[(974, 580), (1020, 580), (1012, 612), (1000, 632), (993, 632), (983, 612)]],
+    dict(name="training", size="1200x2000", people=False, scale=0.5,
+         island=(1344, 1250), side_fade=70, plaza=(1090, 1260), bottom_at=1830, fade=(70, 40),
+         holes=[[(1593, 334), (1646, 334), (1642, 350), (1638, 367), (1633, 383), (1628, 394),
+                 (1622, 402), (1616, 395), (1611, 384), (1606, 368), (1601, 350)]],
          elements=[("id_05", 1100, 930, 0.40, 1.0), ("ph_09", 105, 900, 0.46, 1.0),
                    ("id_04", 90, 1880, 0.36, 1.0)]),
     dict(name="skyline_woman", size="1341x2000", people=True, scale=1.08,
@@ -171,17 +173,20 @@ def sky_matte(img, sky, holes, erase=None):
     return np.clip(a, 0, 1).astype(np.float32)
 
 
-def matte(img, sky, island, holes=(), side_fade=260, width=0.5, erase=None):
+def matte(img, sky, island, holes=(), side_fade=260, width=0.5, erase=None, plaza=None):
     h, w = sky.shape
     cx, bottom = island
     obj = sky_matte(img, clean_sky(sky), holes, erase)
 
     ys = np.arange(h, dtype=np.float32)[:, None]
     xs = np.arange(w, dtype=np.float32)[None, :]
+    sides = smoothstep(0, side_fade, xs) * smoothstep(0, side_fade, w - xs)
+    if plaza:  # a wide plaza, not an island: its floor fades out evenly towards the bottom
+        a = obj * sides * (1 - smoothstep(plaza[0], plaza[1], ys))
+        return np.clip(a, 0, 1).astype(np.float32)
     # Below the horizon only the island body stays (the old gradient and fog go).
     band = smoothstep(bottom - 430, bottom - 250, ys)
     low = (1 - band) + band * island_body(img)
-    sides = smoothstep(0, side_fade, xs) * smoothstep(0, side_fade, w - xs)
     ell = ((xs - cx) / (w * width)) ** 2 + np.clip((ys - (bottom - 330)) / 420, 0, None) ** 2
     shape = 1 - smoothstep(0.75, 1.0, ell)
     a = obj * low * sides * shape
@@ -214,7 +219,7 @@ def cutout(s):
     if os.path.exists(erase_path):
         erase = load(erase_path, "L") > 0.5
     a_src = matte(img, sky, s["island"], s.get("holes", ()),
-                  s.get("side_fade", 260), s.get("width", 0.5), erase)
+                  s.get("side_fade", 260), s.get("width", 0.5), erase, s.get("plaza"))
     return decontaminate(img, a_src), a_src
 
 
@@ -224,6 +229,8 @@ def build(s):
     bg = load(os.path.join(BACKGROUNDS, size["background"]), "RGB")
     rng = np.random.default_rng(sum(name.encode()))
     fg_src, a_src = cutout(s)
+    BOTTOM_AT = s.get("bottom_at", BOTTOM_DEFAULT)
+    FADE = s.get("fade", FADE_DEFAULT)
 
     # Island centre and underside, measured on the matte.
     solid = a_src > 0.5
