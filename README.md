@@ -49,9 +49,10 @@ with the sky removed so the top of each image is free for text:
   into the background around them while the people stay whole. The car's badge and
   lettering are painted out.
 - `hr_phone` (in place of the metro scene) is built by `scripts/build_hr_phone.py`: a
-  floating 3D phone in chrome and warm gold with cards and round buttons around it, no text
-  anywhere (a profile, a rising chart, a checklist, a five-star candidate card) and HR icons
-  on the buttons (handshake, team, ID badge, finding a person, organisation chart, star,
+  floating 3D phone in chrome and warm gold showing the Hadaf page of the Fund's website
+  (`source/scenes/hr_phone_screen.png`, put on the screen in its perspective, behind the cards
+  in front of it), cards around it (a rising chart, a checklist, a five-star candidate card)
+  and HR icons on the round buttons (handshake, team, ID badge, organisation chart, star,
   briefcase, target, calendar, checklist); a warm glow behind it, a faded reflection under it.
 - `source/scenes/<name>_erase.png` (optional): parts removed from the scene, treated as sky.
 - `source/scenes/<name>_sky.png`: sky mask (SAM). The build refines it with closed-form
