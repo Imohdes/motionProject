@@ -1,0 +1,4 @@
+# SST Arabic is a licensed Monotype font: keep it out of this public repo.
+# Put SSTArabic-Roman.ttf, SSTArabic-Medium.ttf and SSTArabic-Bold.ttf here locally to regenerate.
+*.ttf
+*.otf

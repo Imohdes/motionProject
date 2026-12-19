@@ -9,9 +9,13 @@ os.makedirs(OUT, exist_ok=True)
 
 # paths are relative to the generated html/ folder
 P = dict(FONTS="../fonts", BG="../assets/bg_clean.png", SIGN="../assets/sign_icon.png",
-         TITLE_SIZE=63, TITLE_WEIGHT=700, HEAD_SIZE=39, HEAD_WEIGHT=500, HDR_SIZE=25.7, HDR_WEIGHT=700,
-         ROW_SIZE=19.5, ROW_WEIGHT=400, GREEN_RGB="0,171,100", NAVY_RGB="0,86,140", ORANGE_RGB="222,125,45",
-         ROW_DY=0, HDR_DY=-2)
+         # SST Arabic, sizes measured from the original Qassim / Tabuk screens
+         TITLE_SIZE=62, TITLE_WEIGHT=700, TITLE_SHIFT=-11.5,
+         HEAD_SIZE=36.4, HEAD_WEIGHT=500, HEAD_SHIFT=-4,
+         HDR_SIZE=24.4, HDR_WEIGHT=700, HDR_SHIFT=-5,
+         ROW_SIZE=17.5, ROW_WEIGHT=500, ROW_SHIFT=-1,
+         GREEN_RGB="0,171,100", NAVY_RGB="0,86,140", ORANGE_RGB="222,125,45",
+         ROW_DY=0, HDR_DY=0)
 
 # Tabuk hall-screen geometry
 BAR_TOP0 = 502
@@ -22,10 +26,12 @@ PAD_TOP, PAD_BOT = 34, 35
 SEC_GAP = 63      # rows bottom -> next bar top
 TITLE_BOX = (0, 260, 1129, 330)
 
+# Same outer width as the Tabuk screen (141-989), but the workshop-title column is
+# widened (340 -> 450 px) so titles sit at full size with room around them.
 COLS = [
-    dict(x=(649, 989), hdr="title", label="عنوان الورشة", sign_col_index=0, label_cx=833),
-    dict(x=(335, 636), hdr="navy", label="المسار", label_cx=474, size=18.5),
-    dict(x=(141, 322), hdr="orange", label="الوقت", label_cx=230, size=17, weight=500),
+    dict(x=(539, 989), hdr="title", label="عنوان الورشة", sign_col_index=0, pad=24),
+    dict(x=(326, 526), hdr="navy", label="المسار"),
+    dict(x=(141, 313), hdr="orange", label="الوقت"),
 ]
 
 import numpy as np
@@ -46,7 +52,7 @@ for hall, days in HALLS.items():
         hdr = bar + HDR_GAP
         rt = hdr + 60 + ROWS_GAP
         acc = accent_for(bar, hdr + 60)
-        secs.append(dict(accent=acc, bar_x=979, bar_top=bar, bar_h=BAR_H, head_right=965, head_dy=0, heading=DAYS[d],
+        secs.append(dict(accent=acc, bar_x=979, bar_top=bar, bar_h=BAR_H, head_right=964, head_dy=0, heading=DAYS[d],
                          hdr_top=hdr, rows_top=rt, pad_top=PAD_TOP, pad_bot=PAD_BOT, cols=COLS,
                          rows=[dict(cells=[r[0], r[1], r[2]], sign=r[3]) for r in rows]))
         rb = rt + PAD_TOP + (len(rows) - 1) * ROW_PITCH + PAD_BOT

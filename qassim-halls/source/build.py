@@ -10,26 +10,25 @@ ORANGE = (222, 125, 45)
 ROW_PITCH = 38
 
 CSS = """
-@font-face{font-family:Plex;src:url('FONTS/IBMPlexSansArabic-Regular.ttf');font-weight:400}
-@font-face{font-family:Plex;src:url('FONTS/IBMPlexSansArabic-Medium.ttf');font-weight:500}
-@font-face{font-family:Plex;src:url('FONTS/IBMPlexSansArabic-SemiBold.ttf');font-weight:600}
-@font-face{font-family:Plex;src:url('FONTS/IBMPlexSansArabic-Bold.ttf');font-weight:700}
+@font-face{font-family:SST;src:url('FONTS/SSTArabic-Roman.ttf');font-weight:400}
+@font-face{font-family:SST;src:url('FONTS/SSTArabic-Medium.ttf');font-weight:500}
+@font-face{font-family:SST;src:url('FONTS/SSTArabic-Bold.ttf');font-weight:700}
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{width:1125px;height:2000px;overflow:hidden}
-body{position:relative;background:url('BG') 0 0/1125px 2000px no-repeat;font-family:Plex;color:#fff;direction:rtl}
+body{position:relative;background:url('BG') 0 0/1125px 2000px no-repeat;font-family:SST;color:#fff;direction:rtl}
 .abs{position:absolute}
 .t{position:absolute;display:flex;align-items:center;justify-content:center;white-space:nowrap;line-height:1}
-.title{font-weight:TITLE_WEIGHT;font-size:TITLE_SIZEpx}
-.heading{font-weight:HEAD_WEIGHT;font-size:HEAD_SIZEpx;justify-content:flex-start}
+.title{font-weight:TITLE_WEIGHT;font-size:TITLE_SIZEpx;transform:translateY(TITLE_SHIFTpx)}
+.heading{font-weight:HEAD_WEIGHT;font-size:HEAD_SIZEpx;justify-content:flex-start;transform:translateY(HEAD_SHIFTpx)}
 .bar{background:rgb(GREEN_RGB)}
 .hdr{border-radius:12px}
 .hdr-title{background:linear-gradient(to left,rgba(GREEN_RGB,1) 0%,rgba(GREEN_RGB,.6) 32%,rgba(GREEN_RGB,.2) 76%,rgba(GREEN_RGB,0) 100%)}
 .hdr-navy{background:linear-gradient(to bottom,rgba(NAVY_RGB,.87),rgba(NAVY_RGB,0))}
 .hdr-orange{background:linear-gradient(to right,rgba(ORANGE_RGB,1),rgba(ORANGE_RGB,0))}
 .hdr-none{background:none}
-.hlabel{font-weight:HDR_WEIGHT;font-size:HDR_SIZEpx}
+.hlabel{font-weight:HDR_WEIGHT;font-size:HDR_SIZEpx;transform:translateY(HDR_SHIFTpx)}
 .rows{border-radius:14px;background:rgba(255,255,255,.06)}
-.cell{font-weight:ROW_WEIGHT;font-size:ROW_SIZEpx}
+.cell{font-weight:ROW_WEIGHT;font-size:ROW_SIZEpx;transform:translateY(ROW_SHIFTpx)}
 .sign{position:absolute;width:26px;height:30px;background:url('SIGN') 0 0/26px 30px no-repeat}
 """
 
@@ -72,7 +71,7 @@ def render_page(sections, title, params, title_box, out_html):
             for k, row in enumerate(s["rows"]):
                 cy = rt + s["pad_top"] + k * ROW_PITCH + params.get("ROW_DY", 0)
                 txt = row["cells"][ci]
-                pad = 10
+                pad = col.get("pad", 10)
                 lx, rx = x0 + pad, x1 - pad
                 extra = ''
                 if ci == col.get("sign_col_index", -1) and row.get("sign"):

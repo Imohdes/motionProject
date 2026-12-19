@@ -84,6 +84,10 @@ fused = np.where(known[..., None], num / np.maximum(den, 1e-9)[..., None], 0)
 rx0, ry0, rx1, ry1 = REGION
 reg = np.zeros((H, W), bool)
 reg[ry0:ry1, rx0:rx1] = True
+# social-media accounts row at the bottom left (X / Snapchat / LinkedIn / Instagram + HRDFKSA): removed
+SOCIAL = (28, 1906, 288, 1964)
+known[SOCIAL[1]:SOCIAL[3], SOCIAL[0]:SOCIAL[2]] = False
+reg[SOCIAL[1]:SOCIAL[3], SOCIAL[0]:SOCIAL[2]] = True
 holes = reg & ~known
 print("hole pixels:", holes.sum())
 
