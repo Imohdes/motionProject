@@ -39,7 +39,7 @@ LOOK = {
               light_cap=(74.0, 82.0), edge_keep=True),
     # design 1's shapes, with exactly design 1's motion, on the stage background
     "d": dict(flare_dim=0.0, streak_amp=0.0, pulse_amp=0.12, breath_amp=0.5, swell_amp=0.08,
-              light_cap=(74.0, 82.0), motion_of="a"),
+              light_cap=(74.0, 82.0), motion_of="a", light_of="c"),
 }
 
 
@@ -91,6 +91,14 @@ class MotionScene(ScreenScene):
         self.lgx, self.lgy = np.meshgrid(lx, ly)
         if self.edge_keep:
             self._build_edge_groups(rng)
+        light_of = getattr(self, "light_of", None)
+        if light_of:
+            # the background, its light and the camera move exactly as in
+            # another design's video (the shapes keep their own motion)
+            src = MotionScene(light_of)
+            for key in ("plate", "plate_q", "core", "dir", "nrm", "sign", "flow", "specks",
+                        "cam", "light", "tint"):
+                setattr(self, key, getattr(src, key))
 
     def _build_flow(self, rng):
         k = 7
