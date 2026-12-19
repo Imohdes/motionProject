@@ -43,8 +43,9 @@ class ScreenScene:
 
     def __init__(self, variant):
         self.variant = variant
-        self.sign = 1.0 if variant == "a" else -1.0
         d = np.load(os.path.join(BUILD, f"layers_{variant}.npz"))
+        # +1 when the orange end of the light is on the left
+        self.sign = float(d["sign"]) if "sign" in d.files else (1.0 if variant == "a" else -1.0)
         plate = d["plate"]
         sh, sw = plate.shape[:2]
         # canvas keeps the source height; it is wider than the source design,
@@ -69,7 +70,8 @@ class ScreenScene:
             data = d[f"s{i}_data"].astype(np.float32)
             origin = d[f"s{i}_origin"].astype(np.float64)
             center = d[f"s{i}_center"].astype(np.float64)
-            sides = self._anchored_sides(data, origin, sw, sh)
+            res = float(d[f"s{i}_res"]) if f"s{i}_res" in d.files else 1.0  # data px per unit
+            sides = self._anchored_sides(data, origin, sw, sh, res)
             if "left" in sides:
                 dx = 0.0
             elif "right" in sides:
@@ -78,6 +80,7 @@ class ScreenScene:
                 dx = center[0] * (self.sx - 1)
             origin[0] += dx
             center[0] += dx
+            core_box = d[f"s{i}_core_box"].astype(np.float64) + np.array([dx, 0, dx, 0])
             pivot = center.copy()
             if "top" in sides:
                 pivot[1] = 0
@@ -90,7 +93,8 @@ class ScreenScene:
             to_core = self.core - center
             to_core /= max(np.linalg.norm(to_core), 1e-6)
             self.sprites.append(dict(
-                data=data, origin=origin, center=center, pivot=pivot, sides=sides,
+                data=data, res=res, origin=origin, center=center, pivot=pivot, sides=sides,
+                core_box=core_box,
                 to_core=to_core,
                 rot0=float(rng.uniform(4, 8) * rng.choice([-1, 1])),
                 kx=int(rng.integers(1, 3)), ky=int(rng.integers(1, 3)), kr=int(rng.integers(1, 3)),
@@ -133,18 +137,18 @@ class ScreenScene:
 
     # ------------------------------------------------------------ setup ---
     @staticmethod
-    def _anchored_sides(data, origin, sw, sh):
-        x0, y0 = origin.astype(int)
-        h, w = data.shape[:2]
+    def _anchored_sides(data, origin, sw, sh, res=1.0):
+        x0, y0 = origin
+        h, w = data.shape[0] / res, data.shape[1] / res
         mag = np.abs(data).max(2)
         sides = []
-        if y0 <= 0 and mag[0].max() > 0.04:
+        if y0 <= 0.5 and mag[0].max() > 0.04:
             sides.append("top")
-        if y0 + h >= sh and mag[-1].max() > 0.04:
+        if y0 + h >= sh - 0.5 and mag[-1].max() > 0.04:
             sides.append("bottom")
-        if x0 <= 0 and mag[:, 0].max() > 0.04:
+        if x0 <= 0.5 and mag[:, 0].max() > 0.04:
             sides.append("left")
-        if x0 + w >= sw and mag[:, -1].max() > 0.04:
+        if x0 + w >= sw - 0.5 and mag[:, -1].max() > 0.04:
             sides.append("right")
         return sides
 
@@ -315,6 +319,7 @@ class ScreenScene:
         c_t = (-self.core * zoom_par + self.core + drift) * self.k
         A = C @ R
         b = C @ (piv - R @ piv + off) + c_t + A @ s["origin"]
+        A = A / s["res"]                     # from the shape's own pixels
         h, w = s["data"].shape[:2]
         corners = np.array([[0, 0], [w, 0], [0, h], [w, h]], np.float64) @ A.T + b
         pad = int(3 * blur * self.k) + 2

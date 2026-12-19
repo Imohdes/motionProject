@@ -31,19 +31,33 @@ from render_screen import FPS, OUT_H, OUT_W, TAU, WORK_H, WORK_W, ScreenScene
 
 DURATION = 60.0
 
+# per-design look of the moving light (defaults are the class attributes).
+# The stage design already has a soft, logo-friendly centre: the motion keeps
+# it that way (no white streak, gentler pulses, colours left exactly as drawn).
+LOOK = {
+    "c": dict(flare_dim=0.0, streak_amp=0.0, pulse_amp=0.12, breath_amp=0.5, swell_amp=0.08,
+              light_cap=(74.0, 82.0), edge_keep=True),
+}
+
 
 class MotionScene(ScreenScene):
     loop = DURATION
     swell_amp, swell_cyc, breath_cyc = 0.10, 4, 6
 
+    streak_amp, pulse_amp, breath_amp = 1.0, 0.2, 1.0
+    light_cap = None      # (knee, cap) in Lab lightness: keep the moving light this bright at most
+    edge_keep = False     # keep shapes that sit close to an edge from leaving the screen
+
     def __init__(self, variant):
+        for key, value in LOOK.get(variant, {}).items():
+            setattr(self, key, value)
         super().__init__(variant)
-        rng = np.random.default_rng(101 if variant == "a" else 202)
+        rng = np.random.default_rng({"a": 101, "b": 202}.get(variant, 303))
         centers = np.array([s["center"] for s in self.sprites])
         for i, s in enumerate(self.sprites):
             dist = np.linalg.norm(centers - s["center"], axis=1)
             dist[i] = np.inf
-            size = float(max(s["data"].shape[:2]))
+            size = float(max(s["data"].shape[:2])) / s["res"]
             s.update(
                 wob=float(np.clip(0.16 * dist.min(), 3.0, 9.0)),
                 kwx=int(rng.integers(3, 7)), kwy=int(rng.integers(3, 7)),
@@ -110,13 +124,25 @@ class MotionScene(ScreenScene):
         off += np.array([s["wob"] * math.sin(s["kwx"] * ph + s["px"]),
                          s["wob"] * math.sin(s["kwy"] * ph + s["py"])])
         anchored = bool(s["sides"])
+        rot = 0.0 if anchored else s["rot_amp"] * math.sin(s["kr"] * ph + s["pr"])
         if anchored:
             # shapes cut by the screen edge slide along it, never away from it
             if "top" in s["sides"] or "bottom" in s["sides"]:
                 off[1] = 0
             if "left" in s["sides"] or "right" in s["sides"]:
                 off[0] = 0
-            rot = 0.0
+        if self.edge_keep:
+            # the closer a shape sits to an edge, the less it travels toward
+            # it and the less the camera carries it (at the edge: not at all,
+            # which also keeps cut shapes pinned to the edge that cuts them)
+            box = s["core_box"]
+            room = np.array([min(box[0], self.cw - box[2]), min(box[1], self.ch - box[3])])
+            off *= np.clip(room / 90.0, 0.3, 1.0)
+            g = np.clip((room - 20.0) / 200.0, 0.0, 1.0)
+            p_cam = (s["pivot"] + off - self.core) * zoom_par + self.core + drift
+            want = s["pivot"] + off + g * (p_cam - s["pivot"] - off)
+            off += (want - p_cam) / zoom_par
+        elif anchored:
             # pin them to the screen edge: the camera's push and pan must not
             # carry them off screen (or pull their cut edge into view)
             p_out = (s["pivot"] + off - self.core) * zoom_par + self.core + drift
@@ -128,8 +154,6 @@ class MotionScene(ScreenScene):
                 off[1] += (0 - p_out[1]) / zoom_par
             if "bottom" in s["sides"]:
                 off[1] += (self.ch - p_out[1]) / zoom_par
-        else:
-            rot = s["rot_amp"] * math.sin(s["kr"] * ph + s["pr"])
         scale = 1 + s["scl_amp"] * math.sin(s["ks"] * ph + s["ps"])
         along = float((s["center"] - self.core) @ self.dir)
         gain = 1 + 0.10 * math.sin(3 * ph - self.sign * along / 260.0 + s["pg"])
@@ -228,6 +252,15 @@ class MotionScene(ScreenScene):
         lab[..., 2] = b + neutral * (self.flare_tint * b_loc - b)
         return np.maximum(cv2.cvtColor(lab, cv2.COLOR_Lab2BGR), 0)
 
+    def _cap_light(self, frame):
+        """Roll the light's lightness off smoothly above a knee, hue untouched."""
+        knee, cap = self.light_cap
+        lab = cv2.cvtColor(np.clip(frame, 0, 1.5), cv2.COLOR_BGR2Lab)
+        L = lab[..., 0]
+        s = cap - knee
+        lab[..., 0] = np.where(L > knee, knee + s * (1 - np.exp(-(L - knee) / s)), L)
+        return np.maximum(cv2.cvtColor(lab, cv2.COLOR_Lab2BGR), 0)
+
     def render(self, t, r=None):
         ph = TAU * t / self.loop
         L = self.light
@@ -264,12 +297,17 @@ class MotionScene(ScreenScene):
         # the white-hot core glides with the beam and breathes
         cu = u - slide
         core = np.exp(-((cu / 620.0) ** 2 + (v / 180.0) ** 2))
-        breath = 0.03 + 0.03 * math.sin(5 * ph + L["flare"])
-        frame = light * (1 + self.swell_amp * prof * swell + 0.2 * pulses + breath * core)[..., None]
-        streak = np.exp(-((cu / 900.0) ** 2 + (v / 34.0) ** 2))
-        frame += (streak * (0.05 + 0.04 * math.sin(5 * ph + L["flare"])))[..., None] * np.array(
-            [0.95, 1.0, 0.92], np.float32)
-        frame = self._soften_flare(frame)
+        breath = (0.03 + 0.03 * math.sin(5 * ph + L["flare"])) * self.breath_amp
+        frame = light * (1 + self.swell_amp * prof * swell + self.pulse_amp * pulses
+                         + breath * core)[..., None]
+        if self.streak_amp > 0:
+            streak = np.exp(-((cu / 900.0) ** 2 + (v / 34.0) ** 2))
+            frame += (streak * (0.05 + 0.04 * math.sin(5 * ph + L["flare"])) * self.streak_amp)[
+                ..., None] * np.array([0.95, 1.0, 0.92], np.float32)
+        if self.flare_dim > 0:
+            frame = self._soften_flare(frame)
+        if self.light_cap:
+            frame = self._cap_light(frame)
 
         frame += self._specks(t, r, zoom, drift)
         for s in self.sprites:
@@ -325,7 +363,7 @@ def encode(variant, workers):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--variant", choices=["a", "b"], nargs="*", default=["b", "a"])
+    ap.add_argument("--variant", choices=["a", "b", "c"], nargs="*", default=["b", "a"])
     ap.add_argument("--stills", help="comma-separated times in seconds: preview PNGs only")
     ap.add_argument("--workers", type=int, default=3)
     args = ap.parse_args()
