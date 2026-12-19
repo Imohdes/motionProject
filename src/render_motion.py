@@ -212,10 +212,12 @@ class MotionScene(ScreenScene):
         piv = s["pivot"]
         cam = ((piv + own - self.core) * zoom_par + self.core + drift) - (piv + own)
         total = own + grp["g"] * cam
-        box, mg = grp["box"], self.edge_margin
+        # free to roam inward; toward the nearest edge only as far as keeps the
+        # group's middle on screen
+        c, mg = grp["center"], self.edge_margin
         for ax, size in ((0, self.cw), (1, self.ch)):
             if grp["free"][ax]:
-                total[ax] = self._soft_room(total[ax], box[ax] - mg, size - box[ax + 2] - mg)
+                total[ax] = self._soft_room(total[ax], max(c[ax] - mg, 0.0), max(size - c[ax] - mg, 0.0))
             else:
                 total[ax] = 0.0
         # a shape cut by an edge slides part-way out through it and back in
@@ -227,8 +229,8 @@ class MotionScene(ScreenScene):
         if s["sides"]:
             rot = 0.0
         else:
-            rot = s["rot_amp"] * (1.4 if s["alone"] else 0.4) * math.sin(s["kr"] * ph + s["pr"])
-        scale = 1 + 1.6 * s["scl_amp"] * math.sin(s["ks"] * ph + s["ps"])
+            rot = s["rot_amp"] * (1.3 if s["alone"] else 0.8) * math.sin(s["kr"] * ph + s["pr"])
+        scale = 1 + 1.5 * s["scl_amp"] * math.sin(s["ks"] * ph + s["ps"])
         # where the shape should be on screen -> its offset before the camera
         p_out = piv + total
         off = (p_out - self.core - drift) / zoom_par + self.core - piv
@@ -410,14 +412,14 @@ def _frame(i):
     return _SCENE.render(i / FPS).tobytes()
 
 
-def encode(variant, workers):
+def encode(variant, workers, preset="medium"):
     os.makedirs(OUTPUT, exist_ok=True)
     path = os.path.join(OUTPUT, f"motion_{variant}_60s.mp4")
     n = int(round(DURATION * FPS))
     cmd = ["ffmpeg", "-y", "-loglevel", "error",
            "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{OUT_W}x{OUT_H}", "-r", str(FPS), "-i", "-",
            "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p",
-           "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-x264-params", "aq-mode=3",
+           "-c:v", "libx264", "-preset", preset, "-crf", "19", "-x264-params", "aq-mode=3",
            "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
            "-movflags", "+faststart", path]
     enc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
@@ -442,6 +444,7 @@ def main():
     ap.add_argument("--variant", choices=["a", "b", "c"], nargs="*", default=["b", "a"])
     ap.add_argument("--stills", help="comma-separated times in seconds: preview PNGs only")
     ap.add_argument("--workers", type=int, default=3)
+    ap.add_argument("--preset", default="medium", help="x264 preset (faster = quicker encode)")
     args = ap.parse_args()
     for v in args.variant:
         if args.stills:
@@ -452,7 +455,7 @@ def main():
                 cv2.imwrite(p, sc.render(float(ts)))
                 print("wrote", p)
         else:
-            encode(v, args.workers)
+            encode(v, args.workers, args.preset)
 
 
 if __name__ == "__main__":

@@ -72,6 +72,8 @@ class ScreenScene:
             center = d[f"s{i}_center"].astype(np.float64)
             res = float(d[f"s{i}_res"]) if f"s{i}_res" in d.files else 1.0  # data px per unit
             sides = self._anchored_sides(data, origin, sw, sh, res)
+            if f"s{i}_whole" in d.files:
+                sides = []                 # the whole shape is there: nothing is cut
             if "left" in sides:
                 dx = 0.0
             elif "right" in sides:

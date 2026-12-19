@@ -53,15 +53,27 @@ def content_blocks(lines):
     return blocks
 
 
-def render(stream=None, scale=1.0):
-    """Render the page (optionally with a replacement content stream) to float RGB."""
+MARGIN = 450                    # points rendered beyond the artboard on every side
+
+
+def render(stream=None, scale=1.0, margin=0, alpha=False):
+    """Render the page (optionally with a replacement content stream) to float BGR(A).
+
+    margin widens the view beyond the artboard, so shapes that the artboard
+    cuts come out whole.
+    """
     doc = pymupdf.open(SRC)
     page = doc[0]
     if stream is not None:
         doc.update_stream(page.get_contents()[0], stream.encode("latin1"))
-    pix = page.get_pixmap(matrix=pymupdf.Matrix(scale, scale), alpha=False)
-    img = np.frombuffer(pix.samples, np.uint8).reshape(pix.height, pix.width, 3)
-    return cv2.cvtColor(img, cv2.COLOR_RGB2BGR).astype(np.float32) / 255.0
+    if margin:
+        r = page.mediabox
+        big = pymupdf.Rect(r.x0 - margin, r.y0 - margin, r.x1 + margin, r.y1 + margin)
+        page.set_mediabox(big)
+    pix = page.get_pixmap(matrix=pymupdf.Matrix(scale, scale), alpha=alpha)
+    img = np.frombuffer(pix.samples, np.uint8).reshape(pix.height, pix.width, pix.n)
+    img = img.astype(np.float32) / 255.0
+    return np.concatenate([img[..., 2::-1], img[..., 3:]], axis=2)
 
 
 def main():
@@ -70,26 +82,42 @@ def main():
     text = doc.xref_stream(xref).decode("latin1")
     lines = text.split("\n")
     head = lines[:3]                       # layer markers up to the artwork layer
-    bg = next(b for b in content_blocks(lines[3:]) if "/Sh0 sh" in "\n".join(lines[3 + b[0]:3 + b[1] + 1]))
-    bg_stream = "\n".join(head + lines[3 + bg[0]:3 + bg[1] + 1] + ["EMC", ""])
+    blocks = [(3 + a, 3 + b) for a, b in content_blocks(lines[3:])]
+    bg = next(b for b in blocks if "/Sh0 sh" in "\n".join(lines[b[0]:b[1] + 1]))
+    words = blocks[0]                      # the text, hidden under the background
+    bg_stream = "\n".join(head + lines[bg[0]:bg[1] + 1] + ["EMC", ""])
+    # the shapes alone, whole: no text, no background, clips opened up
+    shape_lines = lines[:words[0]] + lines[bg[1] + 1:]
+    page_clip = "0 2304 6656 -2304 re"
+    m = MARGIN
+    wide_clip = f"{-m} {2304 + m} {6656 + 2 * m} {-(2304 + 2 * m)} re"
+    shapes_stream = "\n".join(l.replace(page_clip, wide_clip) for l in shape_lines)
 
     # render at full size and average down: clean anti-aliasing for thin lines
-    full = cv2.resize(render(), (0, 0), fx=0.5, fy=0.5, interpolation=cv2.INTER_AREA)
-    back = cv2.resize(render(bg_stream), (0, 0), fx=0.5, fy=0.5, interpolation=cv2.INTER_AREA)
+    half = lambda im: cv2.resize(im, (0, 0), fx=0.5, fy=0.5, interpolation=cv2.INTER_AREA)
+    back = half(render(bg_stream))
+    shapes = half(render(shapes_stream, margin=m, alpha=True))   # premultiplied colour + alpha
     # the artboard's first few points (and its last sliver) are not covered by
     # the background: carry the neighbouring column out to the edge
     edge = int(np.ceil(EDGE_PTS * 0.5)) + 1
-    for img in (back, full):
-        img[:, :edge] = img[:, edge:edge + 1]
-        img[:, -2:] = img[:, -3:-2]
+    back[:, :edge] = back[:, edge:edge + 1]
+    back[:, -2:] = back[:, -3:-2]
     h, w = back.shape[:2]
+    mp = m // 2                            # margin in working pixels
+    back_wide = cv2.copyMakeBorder(back, mp, mp, mp, mp, cv2.BORDER_REPLICATE)
+    # what the shapes add to the background (normal blending: over = bg (1 - a) + colour)
+    diff = shapes[..., :3] - shapes[..., 3:] * back_wide
+    full = back + diff[mp:mp + h, mp:mp + w]
 
-    diff = full - back
     mag = np.abs(diff).max(2)
     lines_mask = cv2.dilate((mag > LINE_THRESHOLD).astype(np.uint8),
                             cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7)))
     labels, n = ndimage.label(lines_mask)
-    keep = [i for i in range(1, n + 1) if (labels == i).sum() > 200]   # drop specks
+    # only shapes that show in the design (some of each must be on the artboard)
+    inside = np.zeros_like(lines_mask, bool)
+    inside[mp:mp + h, mp:mp + w] = True
+    keep = [i for i in range(1, n + 1)
+            if (labels == i).sum() > 200 and ((labels == i) & inside).sum() > 50]
     remap = np.zeros(n + 1, np.int32)
     remap[keep] = np.arange(1, len(keep) + 1)
     labels, n = remap[labels], len(keep)
@@ -106,7 +134,7 @@ def main():
     w_soft /= w_soft.sum(0)
 
     out = {}
-    recon = back.copy()
+    recon = back_wide.copy()
     for i in range(n):
         layer = fine * w_fine[i][..., None] + soft * w_soft[i][..., None]
         energy = np.abs(layer).max(2)
@@ -114,15 +142,17 @@ def main():
         y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
         recon[y0:y1, x0:x1] += layer[y0:y1, x0:x1]
         cys, cxs = np.where(labels == i + 1)
+        cxs, cys = cxs - mp, cys - mp      # artboard coordinates
         out.update({
             f"s{i}_data": layer[y0:y1, x0:x1].astype(np.float16),
-            f"s{i}_origin": np.array([x0, y0], np.float32) / RES,
+            f"s{i}_origin": np.array([x0 - mp, y0 - mp], np.float32) / RES,
             f"s{i}_center": np.array([cxs.mean(), cys.mean()], np.float32) / RES,
             f"s{i}_core_box": np.array([cxs.min(), cys.min(), cxs.max(), cys.max()], np.float32) / RES,
             f"s{i}_size": np.float32((max(np.ptp(cxs), np.ptp(cys)) + 1) / RES),
             f"s{i}_res": np.float32(RES),
+            f"s{i}_whole": np.uint8(1),    # not cut by the screen edge: free to move
         })
-    err = np.abs(recon - full).max()
+    err = np.abs(recon[mp:mp + h, mp:mp + w] - full).max()
 
     # the gradient was drawn in 8 bits: smooth away its one-step bands
     # (differences of a step or so) but keep any real texture in the light
@@ -140,6 +170,7 @@ def main():
     vis = np.clip(full * 255, 0, 255).astype(np.uint8)
     for i in range(n):
         cx, cy = (out[f"s{i}_center"] * RES).astype(int)
+        cx, cy = min(max(cx, 0), w - 1), min(max(cy, 0), h - 1)
         cv2.circle(vis, (cx, cy), 8, (0, 0, 255), -1)
         cv2.putText(vis, str(i), (cx + 10, cy), cv2.FONT_HERSHEY_SIMPLEX, 1.2, (255, 255, 255), 2)
     p0 = (core_pt * RES).astype(int)
