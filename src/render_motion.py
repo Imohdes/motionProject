@@ -86,6 +86,8 @@ class MotionScene(ScreenScene):
         lx = (np.arange(WORK_W // self.q, dtype=np.float32) + 0.5) * self.q / self.k
         ly = (np.arange(WORK_H // self.q, dtype=np.float32) + 0.5) * self.q / self.k
         self.lgx, self.lgy = np.meshgrid(lx, ly)
+        if self.edge_keep:
+            self._build_edge_groups(rng)
 
     def _build_flow(self, rng):
         k = 7
@@ -119,6 +121,8 @@ class MotionScene(ScreenScene):
         return out
 
     def _draw_sprite(self, frame, s, t, r, zoom_par, drift):
+        if self.edge_keep:
+            return self._draw_sprite_edge(frame, s, t, zoom_par, drift)
         ph = TAU * t / self.loop
         off = self._current_at(s["center"], t) * s["depth"]
         off += np.array([s["wob"] * math.sin(s["kwx"] * ph + s["px"]),
@@ -131,18 +135,6 @@ class MotionScene(ScreenScene):
                 off[1] = 0
             if "left" in s["sides"] or "right" in s["sides"]:
                 off[0] = 0
-        if self.edge_keep:
-            # the closer a shape sits to an edge, the less it travels toward
-            # it and the less the camera carries it (at the edge: not at all,
-            # which also keeps cut shapes pinned to the edge that cuts them)
-            box = s["core_box"]
-            room = np.array([min(box[0], self.cw - box[2]), min(box[1], self.ch - box[3])])
-            off *= np.clip(room / 90.0, 0.3, 1.0)
-            g = np.clip((room - 20.0) / 200.0, 0.0, 1.0)
-            p_cam = (s["pivot"] + off - self.core) * zoom_par + self.core + drift
-            want = s["pivot"] + off + g * (p_cam - s["pivot"] - off)
-            off += (want - p_cam) / zoom_par
-        elif anchored:
             # pin them to the screen edge: the camera's push and pan must not
             # carry them off screen (or pull their cut edge into view)
             p_out = (s["pivot"] + off - self.core) * zoom_par + self.core + drift
@@ -159,6 +151,90 @@ class MotionScene(ScreenScene):
         gain = 1 + 0.10 * math.sin(3 * ph - self.sign * along / 260.0 + s["pg"])
         self._blit(frame, s, scale, rot, off, gain, 0.0, zoom_par, drift)
 
+    # ---------------------------------------- shapes that live at the edges ---
+    edge_motion = 1.5     # how far the shapes travel (x the drift of designs 1 and 2)
+    edge_margin = 15.0    # canvas units kept between a shape and the screen edge
+
+    def _build_edge_groups(self, rng):
+        """Shapes that sit close together move as one group, so they never collide.
+
+        Each group drifts along the free directions (a group with a shape cut
+        by the left or right edge only glides up and down, and so on); a shape
+        cut by an edge also slides part-way out of the screen and back, free
+        shapes turn, and every shape breathes in size and glow.
+        """
+        n = len(self.sprites)
+        parent = list(range(n))
+
+        def find(i):
+            while parent[i] != i:
+                parent[i] = parent[parent[i]]
+                i = parent[i]
+            return i
+
+        for i in range(n):
+            for j in range(i + 1, n):
+                a, b = self.sprites[i]["core_box"], self.sprites[j]["core_box"]
+                if max(b[0] - a[2], a[0] - b[2], b[1] - a[3], a[1] - b[3]) < 85:
+                    parent[find(i)] = find(j)
+        for root in sorted({find(i) for i in range(n)}):
+            members = [i for i in range(n) if find(i) == root]
+            boxes = np.array([self.sprites[i]["core_box"] for i in members])
+            box = np.concatenate([boxes[:, :2].min(0), boxes[:, 2:].max(0)])
+            sides = set().union(*[self.sprites[i]["sides"] for i in members])
+            room = np.array([min(box[0], self.cw - box[2]), min(box[1], self.ch - box[3])])
+            grp = dict(
+                box=box, center=(box[:2] + box[2:]) / 2,
+                free=np.array([not ({"left", "right"} & sides), not ({"top", "bottom"} & sides)]),
+                g=np.clip((room - 20.0) / 200.0, 0.0, 1.0),   # how much the camera carries it
+                depth=float(np.mean([self.sprites[i]["depth"] for i in members])),
+                wob=float(rng.uniform(14, 22)), kwx=int(rng.integers(2, 5)), kwy=int(rng.integers(2, 5)),
+                px=float(rng.uniform(0, TAU)), py=float(rng.uniform(0, TAU)),
+            )
+            for i in members:
+                self.sprites[i]["edge_group"] = grp
+                self.sprites[i]["alone"] = len(members) == 1
+
+    def _soft_room(self, d, lo, hi):
+        """Ease a displacement d into the room [-lo, hi] (no hard stops)."""
+        if d >= 0:
+            return hi * math.tanh(d / hi) if hi > 1e-3 else 0.0
+        return -lo * math.tanh(-d / lo) if lo > 1e-3 else 0.0
+
+    def _draw_sprite_edge(self, frame, s, t, zoom_par, drift):
+        ph = TAU * t / self.loop
+        grp = s["edge_group"]
+        m = self.edge_motion
+        own = self._current_at(grp["center"], t) * grp["depth"] * m
+        own += np.array([grp["wob"] * math.sin(grp["kwx"] * ph + grp["px"]),
+                         grp["wob"] * math.sin(grp["kwy"] * ph + grp["py"])])
+        # the camera carries shapes less the nearer they sit to an edge
+        piv = s["pivot"]
+        cam = ((piv + own - self.core) * zoom_par + self.core + drift) - (piv + own)
+        total = own + grp["g"] * cam
+        box, mg = grp["box"], self.edge_margin
+        for ax, size in ((0, self.cw), (1, self.ch)):
+            if grp["free"][ax]:
+                total[ax] = self._soft_room(total[ax], box[ax] - mg, size - box[ax + 2] - mg)
+            else:
+                total[ax] = 0.0
+        # a shape cut by an edge slides part-way out through it and back in
+        cb = s["core_box"]
+        out = 0.5 - 0.5 * math.cos(s["kr"] * ph + s["pr"])
+        for side, ax, sign in (("left", 0, -1), ("right", 0, 1), ("top", 1, -1), ("bottom", 1, 1)):
+            if side in s["sides"]:
+                total[ax] += sign * 0.3 * (cb[ax + 2] - cb[ax]) * out
+        if s["sides"]:
+            rot = 0.0
+        else:
+            rot = s["rot_amp"] * (1.4 if s["alone"] else 0.4) * math.sin(s["kr"] * ph + s["pr"])
+        scale = 1 + 1.6 * s["scl_amp"] * math.sin(s["ks"] * ph + s["ps"])
+        # where the shape should be on screen -> its offset before the camera
+        p_out = piv + total
+        off = (p_out - self.core - drift) / zoom_par + self.core - piv
+        along = float((s["center"] - self.core) @ self.dir)
+        gain = 1 + 0.15 * math.sin(3 * ph - self.sign * along / 260.0 + s["pg"])
+        self._blit(frame, s, scale, rot, off, gain, 0.0, zoom_par, drift)
 
     # ------------------------------------------------------------ light ---
     def _build_specks(self, rng):
