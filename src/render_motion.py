@@ -1,10 +1,15 @@
 """One-minute main-screen motion, no reveal: the scene is alive from the first frame.
 
-The shapes drift in a slow, wide current (neighbours move together, so the
-clusters stay composed), each one also sways, turns and breathes on its own;
-a soft wave of glow runs through the neon; the light flows and swells along
-the beam; the camera floats in a slow push and pan. Every motion repeats
-exactly once a minute, so the clip also loops without a seam.
+Everything moves, all the time:
+  the light   the beam sways and breathes, its white-hot core glides along it,
+              soft pulses of light travel down its length, a second, softer
+              layer of glow drifts the other way, and specks of light stream
+              along it
+  the shapes  drift in a slow, wide current (neighbours move together, so the
+              clusters stay composed), each one also sways, turns and breathes;
+              a soft wave of glow runs through the neon
+  the screen  the camera floats in a slow push and pan
+Every motion repeats exactly once a minute, so the clip also loops seamlessly.
 
 Output: output/motion_<v>_60s.mp4  (6656 x 2304, 30 fps)
         output/motion_<v>_preview.mp4  (small copy for phones)
@@ -22,7 +27,7 @@ import cv2
 import numpy as np
 
 from render import BUILD, OUTPUT
-from render_screen import FPS, OUT_H, OUT_W, TAU, ScreenScene
+from render_screen import FPS, OUT_H, OUT_W, TAU, WORK_H, WORK_W, ScreenScene
 
 DURATION = 60.0
 
@@ -57,6 +62,16 @@ class MotionScene(ScreenScene):
         )
         self.cam = dict(pz=float(rng.uniform(0, TAU)), px=float(rng.uniform(0, TAU)),
                         py=float(rng.uniform(0, TAU)))
+        self.light = dict(sway=float(rng.uniform(0, TAU)), slide=float(rng.uniform(0, TAU)),
+                          width=float(rng.uniform(0, TAU)), flare=float(rng.uniform(0, TAU)),
+                          pulse=rng.uniform(0, 1, 2), drift=rng.uniform(0, TAU, 4))
+        # a quarter-size copy of the light for the soft drifting glow layer
+        self.q = 4
+        self.plate_q = cv2.resize(self.plate, (self.plate.shape[1] // self.q, self.plate.shape[0] // self.q),
+                                  interpolation=cv2.INTER_AREA)
+        lx = (np.arange(WORK_W // self.q, dtype=np.float32) + 0.5) * self.q / self.k
+        ly = (np.arange(WORK_H // self.q, dtype=np.float32) + 0.5) * self.q / self.k
+        self.lgx, self.lgy = np.meshgrid(lx, ly)
 
     def _build_flow(self, rng):
         k = 7
@@ -66,23 +81,16 @@ class MotionScene(ScreenScene):
             ph=rng.uniform(0, TAU, k), dang=rng.uniform(0, TAU, k),
         )
 
-    def _build_specks(self, rng):
-        n = 80
-        self.specks = dict(
-            cyc=rng.integers(6, 11, n), ph=rng.uniform(0, 1, n),
-            bright=rng.uniform(0.35, 1.0, n), big=rng.random(n) < 0.25,
-        )
-
     def camera(self, t, r=None):
-        """Slow float: push between 1.0x and 1.045x and pan, never past the edges."""
+        """Slow float: push between 1.0x and 1.06x and pan, never past the edges."""
         ph = TAU * t / self.loop
         c = self.cam
-        z = 1.0225 + 0.0225 * math.sin(ph + c["pz"])
+        z = 1.03 + 0.03 * math.sin(ph + c["pz"])
         room_x = min(self.core[0], self.cw - self.core[0]) * (z - 1) * 0.9
         room_y = min(self.core[1], self.ch - self.core[1]) * (z - 1) * 0.9
         drift = np.array([room_x * math.sin(ph + c["px"]),
                           room_y * math.sin(2 * ph + c["py"])], np.float32)
-        z_par = 1 + (z - 1) * 1.5          # shapes sit nearer the lens
+        z_par = 1 + (z - 1) * 1.4          # shapes sit nearer the lens
         return z, z_par, drift
 
     def _current_at(self, p, t):
@@ -127,6 +135,152 @@ class MotionScene(ScreenScene):
         gain = 1 + 0.10 * math.sin(3 * ph - self.sign * along / 260.0 + s["pg"])
         self._blit(frame, s, scale, rot, off, gain, 0.0, zoom_par, drift)
 
+
+    # ------------------------------------------------------------ light ---
+    def _build_specks(self, rng):
+        """Specks of light that stream along the beam and twinkle."""
+        n = 170
+        self.specks = dict(
+            u0=rng.uniform(-1700, 1700, n), v0=rng.normal(0, 190, n), m=rng.integers(1, 3, n),
+            sway=rng.uniform(5, 25, n), ks=rng.integers(2, 6, n), ps=rng.uniform(0, TAU, n),
+            tw=rng.integers(8, 20, n), pt=rng.uniform(0, TAU, n),
+            bright=rng.uniform(0.3, 1.0, n), big=rng.random(n) < 0.2,
+        )
+
+    def _specks(self, t, r, zoom, drift):
+        sp = self.specks
+        ph = TAU * t / self.loop
+        span = 3400.0
+        u = np.mod(sp["u0"] + self.sign * sp["m"] * span * t / self.loop + span / 2, span) - span / 2
+        v = sp["v0"] + sp["sway"] * np.sin(sp["ks"] * ph + sp["ps"])
+        a = (sp["bright"] * (0.55 + 0.45 * np.sin(sp["tw"] * ph + sp["pt"]))
+             * np.exp(-(v / 300.0) ** 2) * np.clip((span / 2 - np.abs(u)) / 300.0, 0, 1))
+        P = self.core
+        X = ((u * self.dir[0] + v * self.nrm[0]) * zoom + P[0] + drift[0]) * self.k
+        Y = ((u * self.dir[1] + v * self.nrm[1]) * zoom + P[1] + drift[1]) * self.k
+        small = np.zeros((WORK_H, WORK_W), np.float32)
+        big = np.zeros((WORK_H, WORK_W), np.float32)
+        ok = (a > 0.01) & (X >= 1) & (X < WORK_W - 2) & (Y >= 1) & (Y < WORK_H - 2)
+        for i in np.nonzero(ok)[0]:
+            x0, y0 = int(X[i]), int(Y[i])
+            ax, ay = X[i] - x0, Y[i] - y0
+            tgt = big if sp["big"][i] else small
+            tgt[y0, x0] += a[i] * (1 - ax) * (1 - ay)
+            tgt[y0, x0 + 1] += a[i] * ax * (1 - ay)
+            tgt[y0 + 1, x0] += a[i] * (1 - ax) * ay
+            tgt[y0 + 1, x0 + 1] += a[i] * ax * ay
+        glow = (cv2.GaussianBlur(small, (0, 0), 1.6) * 7.0
+                + cv2.GaussianBlur(big, (0, 0), 4.5) * 30.0
+                + cv2.GaussianBlur(small + big, (0, 0), 12.0) * 22.0)
+        tint = cv2.resize(self.tint, (WORK_W, WORK_H), interpolation=cv2.INTER_LINEAR)
+        return glow[..., None] * (0.5 * tint + 0.5) * 0.55
+
+    def _light_coords(self, cx, cy, t, sway_deg, slide_amp, scale=1.0):
+        """Where to sample the light so the beam sways, breathes and its core glides."""
+        L = self.light
+        ph = TAU * t / self.loop
+        P = self.core
+        rx, ry = cx - P[0], cy - P[1]
+        u = rx * self.dir[0] + ry * self.dir[1]
+        v = rx * self.nrm[0] + ry * self.nrm[1]
+        th = math.radians(sway_deg) * math.sin(2 * ph + L["sway"])
+        slide = slide_amp * math.sin(3 * ph + L["slide"])
+        width = 1 + 0.08 * math.sin(4 * ph + L["width"])
+        us = (u - slide * np.exp(-(u / 950.0) ** 2)) / scale
+        vs = v / (width * scale)
+        ur = us * math.cos(th) + vs * math.sin(th)
+        vr = -us * math.sin(th) + vs * math.cos(th)
+        sx = P[0] + ur * self.dir[0] + vr * self.nrm[0]
+        sy = P[1] + ur * self.dir[1] + vr * self.nrm[1]
+        return sx, sy, u, v, slide
+
+    # how much the white flare is softened (room for white logos on top)
+    flare_dim, flare_tint = 0.48, 1.15
+
+    def _soften_flare(self, frame):
+        """Calm the white-hot flare so white logos read on top of it.
+
+        A broad, soft region around the near-white glow (no edges: it is a
+        wide blur of where the light is white) gets its lightness compressed
+        above mid-grey, so the glow keeps its shape and motion, only lower.
+        The white is tinted with the beam's own colour around it, so the core
+        reads as soft luminous green-lime light rather than grey.
+        Saturated colour far from the core (orange, yellow, blue) is untouched.
+        """
+        lab = cv2.cvtColor(np.clip(frame, 0, 1.5), cv2.COLOR_BGR2Lab)
+        q = 8
+        ls = cv2.resize(lab, (WORK_W // q, WORK_H // q), interpolation=cv2.INTER_AREA)
+        Ls, cs = ls[..., 0], np.hypot(ls[..., 1], ls[..., 2])
+        hot = np.clip((Ls - 75.0) / 20.0, 0, 1) * np.clip(1 - cs / 60.0, 0, 1)
+        region = 1 - np.exp(-cv2.GaussianBlur(hot, (0, 0), 16) / 0.22)
+        # the colour of the light around the white, to tint it with
+        wc = np.clip(cs / 45.0, 0, 1) * np.clip((Ls - 45.0) / 30.0, 0, 1)
+        den = cv2.GaussianBlur(wc, (0, 0), 16) + 1e-4
+        a_loc = cv2.GaussianBlur(ls[..., 1] * wc, (0, 0), 16) / den
+        b_loc = cv2.GaussianBlur(ls[..., 2] * wc, (0, 0), 16) / den
+        up = lambda m: cv2.resize(m, (WORK_W, WORK_H), interpolation=cv2.INTER_CUBIC)
+        w, a_loc, b_loc = up(region), up(a_loc), up(b_loc)
+
+        Lc, a, b = lab[..., 0], lab[..., 1], lab[..., 2]
+        lab[..., 0] = Lc - w * self.flare_dim * np.maximum(Lc - 50.0, 0)
+        neutral = w * np.clip(1 - np.hypot(a, b) / 60.0, 0, 1)
+        lab[..., 1] = a + neutral * (self.flare_tint * a_loc - a)
+        lab[..., 2] = b + neutral * (self.flare_tint * b_loc - b)
+        return np.maximum(cv2.cvtColor(lab, cv2.COLOR_Lab2BGR), 0)
+
+    def render(self, t, r=None):
+        ph = TAU * t / self.loop
+        L = self.light
+        zoom, zoom_par, drift = self.camera(t)
+        P = self.core
+        cx = (self.gx - P[0] - drift[0]) / zoom + P[0]
+        cy = (self.gy - P[1] - drift[1]) / zoom + P[1]
+        fx, fy = self._flow(t, zoom, drift)
+        sx, sy, u, v, slide = self._light_coords(cx, cy, t, 2.6, 240.0)
+        plate = cv2.remap(self.plate, (sx + fx).astype(np.float32), (sy + fy).astype(np.float32),
+                          cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+
+        # a second, softer layer of the same light drifting the other way
+        lcx = (self.lgx - P[0] - drift[0]) / zoom + P[0]
+        lcy = (self.lgy - P[1] - drift[1]) / zoom + P[1]
+        d = L["drift"]
+        lsx, lsy, _, _, _ = self._light_coords(lcx, lcy, t + self.loop / 2, -3.2, -300.0, scale=1.12)
+        lsx = lsx + 40 * np.sin(lcy / 300.0 + 2 * ph + d[0]) + 25 * math.sin(3 * ph + d[1])
+        lsy = lsy + 25 * np.sin(lcx / 420.0 - 3 * ph + d[2]) + 12 * math.sin(2 * ph + d[3])
+        soft = cv2.remap(self.plate_q, (lsx / self.q).astype(np.float32), (lsy / self.q).astype(np.float32),
+                         cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+        soft = cv2.GaussianBlur(soft, (0, 0), 5)
+        soft = cv2.resize(soft, (WORK_W, WORK_H), interpolation=cv2.INTER_CUBIC)
+        light = plate * 0.7 + soft * 0.33
+
+        prof = np.exp(-(v / 240.0) ** 2)
+        swell = 0.5 + 0.5 * np.cos(TAU * (self.sign * u / 1700.0 - self.swell_cyc * t / self.loop))
+        # pulses of light travelling down the beam, from its orange end
+        pulses = np.zeros_like(u)
+        for k, cyc in enumerate((5, 4)):
+            pos = -1800 + 3600 * ((cyc * t / self.loop + L["pulse"][k]) % 1.0)
+            pulses += np.exp(-((self.sign * u - pos) / 380.0) ** 2)
+        pulses *= np.exp(-(v / 220.0) ** 2)
+        # the white-hot core glides with the beam and breathes
+        cu = u - slide
+        core = np.exp(-((cu / 620.0) ** 2 + (v / 180.0) ** 2))
+        breath = 0.03 + 0.03 * math.sin(5 * ph + L["flare"])
+        frame = light * (1 + self.swell_amp * prof * swell + 0.2 * pulses + breath * core)[..., None]
+        streak = np.exp(-((cu / 900.0) ** 2 + (v / 34.0) ** 2))
+        frame += (streak * (0.05 + 0.04 * math.sin(5 * ph + L["flare"])))[..., None] * np.array(
+            [0.95, 1.0, 0.92], np.float32)
+        frame = self._soften_flare(frame)
+
+        frame += self._specks(t, r, zoom, drift)
+        for s in self.sprites:
+            self._draw_sprite(frame, s, t, r, zoom_par, drift)
+
+        frame = np.where(frame > 0.86, 0.86 + 0.14 * (1 - np.exp(-(frame - 0.86) / 0.14)), frame)
+        big = cv2.resize(frame, (OUT_W, OUT_H), interpolation=cv2.INTER_CUBIC)
+        i = int(round((t + 100) * FPS))
+        oy, ox = (i * 37) % 64, (i * 53) % 64
+        big += (self.noise[oy:oy + OUT_H, ox:ox + OUT_W] * 0.003)[..., None]
+        return np.clip(big * 255 + 0.5, 0, 255).astype(np.uint8)
 
 # ------------------------------------------------------------- pipeline ---
 _SCENE = None
