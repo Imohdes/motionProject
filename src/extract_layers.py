@@ -20,8 +20,8 @@ BUILD = os.path.join(ROOT, "build")
 
 STRONG_THRESHOLD = 0.12    # fine-detail energy that marks a neon line / shape body
 CORE_THRESHOLD = 0.06      # looser pass, for the faint shapes
-MIN_BEAM_DISTANCE = 100    # shapes live in the corners, away from the light beam
-HAZE_RADIUS = 70           # the haze the shapes cast reaches this far, in px
+MIN_BEAM_DISTANCE = 50     # shapes live in the corners, away from the light beam
+HAZE_RADIUS = 50           # the haze the shapes cast reaches this far, in px
 FEATHER = 30               # softness of the shape/plate boundary
 
 
@@ -63,6 +63,10 @@ def push_pull_fill(img, valid):
 def extract(path):
     name = os.path.splitext(os.path.basename(path))[0].replace("bg_", "")
     img = cv2.imread(path).astype(np.float32) / 255.0  # BGR
+    # the outermost pixel rows/columns of the source are darker (encoder edge);
+    # copy their neighbours so they don't show once the image moves
+    img[:, 0], img[:, -1] = img[:, 1], img[:, -2]
+    img[0], img[-1] = img[1], img[-2]
     h, w = img.shape[:2]
     core_pt, beam_dir = fit_beam(img)
     normal = np.array([-beam_dir[1], beam_dir[0]], np.float32)
@@ -77,10 +81,9 @@ def extract(path):
     # are picked up by a looser one. A small dilation groups the fragments of
     # one shape (glassy triangles break into pieces).
     strong = cv2.dilate(((hp > STRONG_THRESHOLD) & away).astype(np.uint8), disk(3))
-    weak = cv2.dilate(((hp > CORE_THRESHOLD) & away).astype(np.uint8), disk(3))
-    weak_labels, n_weak = ndimage.label(weak)
-    touched = np.unique(weak_labels[strong > 0])
-    faint = np.isin(weak_labels, touched, invert=True) & (weak_labels > 0)
+    weak = ((hp > CORE_THRESHOLD) & away).astype(np.uint8)
+    far = ndimage.distance_transform_edt(strong == 0) > 10
+    faint = cv2.dilate((weak & far).astype(np.uint8), disk(3))
     core = (strong | faint).astype(np.uint8)
     labels, n = ndimage.label(core)
     boxes = ndimage.find_objects(labels)
@@ -96,20 +99,38 @@ def extract(path):
     big = ndimage.binary_fill_holes(big).astype(np.float32)
     feather = np.maximum(cv2.GaussianBlur(big, (0, 0), FEATHER / 2), big)
     feather = cv2.GaussianBlur(feather, (0, 0), FEATHER / 2)
-    valid = 1.0 - cv2.dilate(big, disk(FEATHER * 2))
-    fill = push_pull_fill(img, valid)
-    fill = cv2.GaussianBlur(fill, (0, 0), 40, borderType=cv2.BORDER_REFLECT)
+    # the background is estimated from everything that is not a shape, the
+    # gaps between shapes included; pixels close to a shape count less, as
+    # they carry its glow
+    dist = ndimage.distance_transform_edt(core == 0)
+    valid = np.clip((dist - 25) / 40.0, 0, 1).astype(np.float32)
+    # smooth weighted average (keeps no trace of the shapes' outlines);
+    # large holes fall back to push-pull
+    bv = cv2.GaussianBlur(valid, (0, 0), 40, borderType=cv2.BORDER_REFLECT)
+    nc = cv2.GaussianBlur(img * valid[..., None], (0, 0), 40, borderType=cv2.BORDER_REFLECT)
+    nc /= np.maximum(bv, 1e-4)[..., None]
+    pp = cv2.GaussianBlur(push_pull_fill(img, valid), (0, 0), 40, borderType=cv2.BORDER_REFLECT)
+    trust = np.clip(bv / 0.15, 0, 1)[..., None]
+    fill = nc * trust + pp * (1 - trust)
     plate = img * (1 - feather[..., None]) + fill * feather[..., None]
 
-    # 3. one signed sprite per shape, glow split softly between neighbours
+    # 3. one signed sprite per shape. The fine detail (the neon line itself)
+    #    goes strictly to the nearest shape, so no shape leaves a copy of its
+    #    outline on a neighbour; the soft glow and shading are shared out
+    #    smoothly, so no seam opens between neighbours when they move.
     diff = img - plate
+    soft = cv2.GaussianBlur(diff, (0, 0), 8, borderType=cv2.BORDER_REFLECT)
+    fine = diff - soft
     dists = np.stack([ndimage.distance_transform_edt(labels != i) for i in range(1, n + 1)])
-    weights = np.exp(-(dists - dists.min(0)) / 8.0)
-    weights /= weights.sum(0)
+    rel = dists - dists.min(0)
+    w_fine = np.exp(-rel / 2.0)
+    w_fine /= w_fine.sum(0)
+    w_soft = np.exp(-rel / 25.0)
+    w_soft /= w_soft.sum(0)
 
     sprites = []
     for i in range(n):
-        layer = diff * weights[i][..., None]
+        layer = fine * w_fine[i][..., None] + soft * w_soft[i][..., None]
         energy = np.abs(layer).max(2)
         ys, xs = np.where(energy > 1.0 / 1024)
         y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
