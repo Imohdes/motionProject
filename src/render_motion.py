@@ -37,6 +37,9 @@ DURATION = 60.0
 LOOK = {
     "c": dict(flare_dim=0.0, streak_amp=0.0, pulse_amp=0.12, breath_amp=0.5, swell_amp=0.08,
               light_cap=(74.0, 82.0), edge_keep=True),
+    # design 1's shapes, with exactly design 1's motion, on the stage background
+    "d": dict(flare_dim=0.0, streak_amp=0.0, pulse_amp=0.12, breath_amp=0.5, swell_amp=0.08,
+              light_cap=(74.0, 82.0), motion_of="a"),
 }
 
 
@@ -52,7 +55,7 @@ class MotionScene(ScreenScene):
         for key, value in LOOK.get(variant, {}).items():
             setattr(self, key, value)
         super().__init__(variant)
-        rng = np.random.default_rng({"a": 101, "b": 202}.get(variant, 303))
+        rng = np.random.default_rng({"a": 101, "b": 202}.get(getattr(self, "motion_of", variant), 303))
         centers = np.array([s["center"] for s in self.sprites])
         for i, s in enumerate(self.sprites):
             dist = np.linalg.norm(centers - s["center"], axis=1)
@@ -441,7 +444,7 @@ def encode(variant, workers, preset="medium"):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--variant", choices=["a", "b", "c"], nargs="*", default=["b", "a"])
+    ap.add_argument("--variant", choices=["a", "b", "c", "d"], nargs="*", default=["b", "a"])
     ap.add_argument("--stills", help="comma-separated times in seconds: preview PNGs only")
     ap.add_argument("--workers", type=int, default=3)
     ap.add_argument("--preset", default="medium", help="x264 preset (faster = quicker encode)")

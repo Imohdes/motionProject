@@ -64,7 +64,8 @@ class ScreenScene:
         self.nrm = np.array([-self.dir[1], self.dir[0]], np.float32)
         self.core = d["beam_core"].astype(np.float32) * np.array([self.sx, 1], np.float32)
 
-        rng = np.random.default_rng(21 if variant == "a" else 33)
+        seed = getattr(self, "motion_of", variant)       # whose motion the shapes follow
+        rng = np.random.default_rng(21 if seed == "a" else 33)
         self.sprites = []
         for i in range(int(d["n_sprites"])):
             data = d[f"s{i}_data"].astype(np.float32)
