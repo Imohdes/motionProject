@@ -2,7 +2,11 @@
 dissolves both ways, seamless loop.  The QR card shows with Noura only: fixed at the bottom (never moves), it
 fades in and out with her dissolves; each presenter's text is stacked above that card position.  Same compositing as duo_final.py.
 duo_info.py <bg.png> <out.mp4> --a <vid> <rvm_dir> <ground.png> --b <vid> <rvm_dir> <ground.png>
-            --qr <qr_matrix.npy> [--preview k,k]"""
+            --qr <qr_matrix.npy> [--preview k,k] [--solo a|b] [--crf N]
+--solo renders one presenter as its own seamless loop with the same layers, text and timing as in the duo: the
+presenter's last D frames dissolve into its own first frame (text and boxes fade out there, as at the duo's
+dissolve) and the backdrop animation completes its cycle over that loop.  For Noura (--solo b) the QR card is
+on screen, fixed in place, for the whole loop."""
 import sys, os, subprocess
 import numpy as np, cv2
 from PIL import Image, ImageDraw, ImageFont
@@ -13,6 +17,8 @@ bg_p, out = sys.argv[1], sys.argv[2]
 def group(flag, n=3):
     i = sys.argv.index(flag); return sys.argv[i + 1:i + 1 + n]
 preview = [int(v) for v in sys.argv[sys.argv.index("--preview") + 1].split(",")] if "--preview" in sys.argv else None
+SOLO = sys.argv[sys.argv.index("--solo") + 1] if "--solo" in sys.argv else None
+CRF = sys.argv[sys.argv.index("--crf") + 1] if "--crf" in sys.argv else "15"
 QR = np.load(group("--qr", 1)[0])
 FD = "/tmp/claude-0/-home-user-motionProject/ff284f81-2330-5d38-88f8-cb870b539525/fonts/sst/"
 BOLD, ROMAN = FD + "SST-Arabic-Bold.ttf", FD + "SST-Arabic-Roman.ttf"
@@ -160,15 +166,67 @@ class Person:
         return A
 
 FL, BOXES = faris_lines()
-PA = Person(*group("--a"), FL); PB = Person(*group("--b"), noura_lines())
 NAVY = np.array([72, 44, 18], np.float32)                 # BGR, deep navy for the glass boxes
-K0 = PA.N - D
-T = K0 + PB.N
+if SOLO:
+    PS = Person(*group("--" + SOLO), FL if SOLO == "a" else noura_lines()); T = PS.N; K0 = 0
+else:
+    PA = Person(*group("--a"), FL); PB = Person(*group("--b"), noura_lines())
+    K0 = PA.N - D
+    T = K0 + PB.N
 P = T / FPS
 anim = BgAnim(bg_p)
 def ramp(u): u = np.clip(u, 0, 1); return u * u * (3 - 2 * u)
 
+def boxes(frame, t, fade):
+    """Faris: frosted navy boxes slide up, staggered; returns (frame, box-text alpha)."""
+    tbox = np.zeros((H, W), np.float32); blur = None
+    for bx in BOXES:
+        u = (t - bx["start"]) / 0.6
+        if u <= 0: continue
+        e = 1 - (1 - min(1.0, u)) ** 3; vis = e * fade; dy = int(round(26 * (1 - e)))
+        fill = np.roll(bx["fill"], dy, axis=0) * vis; edge = np.roll(bx["edge"], dy, axis=0) * vis
+        if blur is None: blur = cv2.GaussianBlur(frame, (0, 0), 14)
+        glass = blur * 0.45 + NAVY * 0.55
+        frame = frame * (1 - fill[..., None]) + glass * fill[..., None]
+        frame = frame * (1 - 0.38 * edge[..., None]) + 255 * 0.38 * edge[..., None]
+        tbox = np.maximum(tbox, np.roll(bx["text"], dy, axis=0) * vis)
+    return frame, tbox
+
+def finish(frame, a, tbox, k):
+    """Titles with their shadow, box text with a tight shadow, then grain."""
+    if a.max() > 0:
+        sh = np.clip(np.maximum(cv2.GaussianBlur(cv2.dilate(a, np.ones((11, 11), np.uint8)), (0, 0), 22) * 0.5,
+                                np.roll(cv2.GaussianBlur(a, (0, 0), 4), 6, axis=0) * 0.6), 0, 1)
+        frame = frame * (1 - sh[..., None]); frame = frame * (1 - a[..., None]) + 255 * a[..., None]
+    if tbox.max() > 0:                                     # text inside the boxes: only a tight soft shadow
+        sh = np.roll(cv2.GaussianBlur(tbox, (0, 0), 2.0), 2, axis=0) * 0.45
+        frame = frame * (1 - sh[..., None]); frame = frame * (1 - tbox[..., None]) + 255 * tbox[..., None]
+    rng = np.random.default_rng(300 + k)
+    return frame + cv2.GaussianBlur(rng.normal(0, 1.8, (H, W)).astype(np.float32), (0, 0), 0.5)[..., None]
+
+def card(frame, vis):
+    rgb, ca_, csh = CARD; ca_ = ca_ * vis; csh = csh * vis    # on top of the grain: modules stay clean
+    frame = frame * (1 - csh[..., None]); return frame * (1 - ca_[..., None]) + rgb * ca_[..., None]
+
+def render_solo(k):
+    t = k / FPS
+    bg = anim.frame(t, P)
+    w_end = ramp((k - (T - D)) / D)
+    frame = PS.layer(k, bg)
+    if w_end > 0: frame = frame * (1 - w_end) + PS.layer(0, bg) * w_end
+    frame = frame * GRAD
+    tbox = np.zeros((H, W), np.float32)
+    if SOLO == "a":
+        a = PS.text(t) * (1 - w_end)
+        frame, tbox = boxes(frame, t, 1 - w_end)
+    else:
+        a = PS.text(t - 0.35) * (1 - w_end)                # B's text clock runs 0.35 s behind its clip, as in the duo
+    frame = finish(frame, a, tbox, k)
+    if SOLO == "b": frame = card(frame, 1.0)               # QR card: on screen and fixed for the whole loop
+    return np.clip(frame, 0, 255).astype(np.uint8)
+
 def render(k):
+    if SOLO: return render_solo(k)
     t = k / FPS
     bg = anim.frame(t, P)
     wB = ramp((k - K0) / D)
@@ -184,40 +242,18 @@ def render(k):
     tb_clock = (k - K0) / FPS - 0.35
     ta = PA.text(t) * (1 - wB) if k < PA.N else np.zeros((H, W), np.float32)
     tbox = np.zeros((H, W), np.float32)
-    if k < PA.N and (1 - wB) > 0:                          # Faris: frosted navy boxes slide up, staggered
-        blur = None
-        for bx in BOXES:
-            u = (t - bx["start"]) / 0.6
-            if u <= 0: continue
-            e = 1 - (1 - min(1.0, u)) ** 3; vis = e * (1 - wB); dy = int(round(26 * (1 - e)))
-            fill = np.roll(bx["fill"], dy, axis=0) * vis; edge = np.roll(bx["edge"], dy, axis=0) * vis
-            if blur is None: blur = cv2.GaussianBlur(frame, (0, 0), 14)
-            glass = blur * 0.45 + NAVY * 0.55
-            frame = frame * (1 - fill[..., None]) + glass * fill[..., None]
-            frame = frame * (1 - 0.38 * edge[..., None]) + 255 * 0.38 * edge[..., None]
-            tbox = np.maximum(tbox, np.roll(bx["text"], dy, axis=0) * vis)
+    if k < PA.N and (1 - wB) > 0: frame, tbox = boxes(frame, t, 1 - wB)
     vis_b = wB * (1 - wA_end)
     tb = PB.text(tb_clock) * vis_b if k >= K0 else np.zeros((H, W), np.float32)
-    a = np.maximum(ta, tb)
-    if a.max() > 0:
-        sh = np.clip(np.maximum(cv2.GaussianBlur(cv2.dilate(a, np.ones((11, 11), np.uint8)), (0, 0), 22) * 0.5,
-                                np.roll(cv2.GaussianBlur(a, (0, 0), 4), 6, axis=0) * 0.6), 0, 1)
-        frame = frame * (1 - sh[..., None]); frame = frame * (1 - a[..., None]) + 255 * a[..., None]
-    if tbox.max() > 0:                                     # text inside the boxes: only a tight soft shadow
-        sh = np.roll(cv2.GaussianBlur(tbox, (0, 0), 2.0), 2, axis=0) * 0.45
-        frame = frame * (1 - sh[..., None]); frame = frame * (1 - tbox[..., None]) + 255 * tbox[..., None]
-    rng = np.random.default_rng(300 + k)
-    frame = frame + cv2.GaussianBlur(rng.normal(0, 1.8, (H, W)).astype(np.float32), (0, 0), 0.5)[..., None]
-    if k >= K0 and vis_b > 0:                              # QR card: Noura only, fixed in place, fades with her
-        rgb, ca_, csh = CARD; ca_ = ca_ * vis_b; csh = csh * vis_b   # on top of the grain: modules stay clean
-        frame = frame * (1 - csh[..., None]); frame = frame * (1 - ca_[..., None]) + rgb * ca_[..., None]
+    frame = finish(frame, np.maximum(ta, tb), tbox, k)
+    if k >= K0 and vis_b > 0: frame = card(frame, vis_b)  # QR card: Noura only, fixed in place, fades with her
     return np.clip(frame, 0, 255).astype(np.uint8)
 
 if preview:
     for k in preview: cv2.imwrite(f"{out}_k{k}.png", render(k))
     print("T", T, "P", round(P, 2), "B starts", K0); sys.exit()
 enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
-                        "-an", "-c:v", "libx264", "-preset", "slow", "-crf", "15", "-profile:v", "high", "-pix_fmt", "yuv420p",
+                        "-an", "-c:v", "libx264", "-preset", "slow", "-crf", CRF, "-profile:v", "high", "-pix_fmt", "yuv420p",
                         "-movflags", "+faststart", out], stdin=subprocess.PIPE)
 for k in range(T): enc.stdin.write(render(k).tobytes())
 enc.stdin.close(); enc.wait()

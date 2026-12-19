@@ -2,7 +2,10 @@
 duo_final.py <bg.png> <out.mp4>
    --a <kling.mp4> <rvm_dir> <ground.png> "<line1>" "<line2>"
    --b <kling.mp4> <rvm_dir> <ground.png> "<line1>" "<line2>"
-   [--preview k,k]
+   [--preview k,k] [--solo a|b] [--crf N]
+--solo renders one presenter as its own seamless loop: same layers, text and timing as in the duo; the
+presenter's last D frames dissolve into its own first frame (text fades out there, as at the duo's dissolve) and
+the backdrop animation completes its cycle over that loop.
 """
 import sys, os, subprocess
 import numpy as np, cv2
@@ -14,6 +17,8 @@ bg_p, out = sys.argv[1], sys.argv[2]
 def group(flag):
     i = sys.argv.index(flag); return sys.argv[i + 1:i + 6]
 preview = [int(v) for v in sys.argv[sys.argv.index("--preview") + 1].split(",")] if "--preview" in sys.argv else None
+SOLO = sys.argv[sys.argv.index("--solo") + 1] if "--solo" in sys.argv else None
+CRF = sys.argv[sys.argv.index("--crf") + 1] if "--crf" in sys.argv else "15"
 FD = "/tmp/claude-0/-home-user-motionProject/ff284f81-2330-5d38-88f8-cb870b539525/fonts/sst/"
 W, H, FPS, D = 1080, 1920, 24, 20
 
@@ -86,14 +91,36 @@ class Person:
             A = np.maximum(A, a * np.clip((xx - edge) / 50.0, 0, 1))
         return A
 
-PA, PB = Person(*group("--a")), Person(*group("--b"))
-K0 = PA.N - D                 # B starts here (dissolve A -> B)
-T = K0 + PB.N                 # last D frames dissolve B -> A(frame 0) for the loop
+if SOLO:
+    PS = Person(*group("--" + SOLO)); T = PS.N; K0 = 0
+    TOFF = 0.35 if SOLO == "b" else 0.0           # B's text clock runs 0.35 s behind its clip, as in the duo
+else:
+    PA, PB = Person(*group("--a")), Person(*group("--b"))
+    K0 = PA.N - D                 # B starts here (dissolve A -> B)
+    T = K0 + PB.N                 # last D frames dissolve B -> A(frame 0) for the loop
 P = T / FPS
 anim = BgAnim(bg_p)
 def ramp(u): u = np.clip(u, 0, 1); return u * u * (3 - 2 * u)
 
+def render_solo(k):
+    t = k / FPS
+    bg = anim.frame(t, P)
+    w_end = ramp((k - (T - D)) / D)
+    frame = PS.layer(k, bg)
+    if w_end > 0: frame = frame * (1 - w_end) + PS.layer(0, bg) * w_end
+    return finish(frame * GRAD, PS.text(t - TOFF) * (1 - w_end), k)
+
+def finish(frame, a, k):
+    if isinstance(a, np.ndarray) and a.max() > 0:
+        sh = np.clip(np.maximum(cv2.GaussianBlur(cv2.dilate(a, np.ones((11, 11), np.uint8)), (0, 0), 22) * 0.5,
+                                np.roll(cv2.GaussianBlur(a, (0, 0), 4), 6, axis=0) * 0.6), 0, 1)
+        frame = frame * (1 - sh[..., None]); frame = frame * (1 - a[..., None]) + 255 * a[..., None]
+    rng = np.random.default_rng(300 + k)
+    frame = frame + cv2.GaussianBlur(rng.normal(0, 1.8, (H, W)).astype(np.float32), (0, 0), 0.5)[..., None]
+    return np.clip(frame, 0, 255).astype(np.uint8)
+
 def render(k):
+    if SOLO: return render_solo(k)
     t = k / FPS
     bg = anim.frame(t, P)
     wB = ramp((k - K0) / D)
@@ -112,19 +139,13 @@ def render(k):
     ta = PA.text(t) * (1 - wB) if k < PA.N else 0
     tb = PB.text((k - K0) / FPS - 0.35) * wB * (1 - wA_end) if k >= K0 else 0
     a = np.maximum(ta if isinstance(ta, np.ndarray) else 0, tb if isinstance(tb, np.ndarray) else 0)
-    if isinstance(a, np.ndarray) and a.max() > 0:
-        sh = np.clip(np.maximum(cv2.GaussianBlur(cv2.dilate(a, np.ones((11, 11), np.uint8)), (0, 0), 22) * 0.5,
-                                np.roll(cv2.GaussianBlur(a, (0, 0), 4), 6, axis=0) * 0.6), 0, 1)
-        frame = frame * (1 - sh[..., None]); frame = frame * (1 - a[..., None]) + 255 * a[..., None]
-    rng = np.random.default_rng(300 + k)
-    frame = frame + cv2.GaussianBlur(rng.normal(0, 1.8, (H, W)).astype(np.float32), (0, 0), 0.5)[..., None]
-    return np.clip(frame, 0, 255).astype(np.uint8)
+    return finish(frame, a, k)
 
 if preview:
     for k in preview: cv2.imwrite(f"{out}_k{k}.png", render(k))
     print("T", T, "P", round(P, 2), "B starts", K0); sys.exit()
 enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
-                        "-an", "-c:v", "libx264", "-preset", "slow", "-crf", "15", "-profile:v", "high", "-pix_fmt", "yuv420p",
+                        "-an", "-c:v", "libx264", "-preset", "slow", "-crf", CRF, "-profile:v", "high", "-pix_fmt", "yuv420p",
                         "-movflags", "+faststart", out], stdin=subprocess.PIPE)
 for k in range(T): enc.stdin.write(render(k).tobytes())
 enc.stdin.close(); enc.wait()
