@@ -38,6 +38,9 @@ def ease_out_soft(x):
 
 
 class ScreenScene:
+    loop = LOOP          # every motion repeats exactly in this many seconds
+    swell_amp, swell_cyc, breath_cyc = 0.07, 1, 2
+
     def __init__(self, variant):
         self.variant = variant
         self.sign = 1.0 if variant == "a" else -1.0
@@ -163,11 +166,11 @@ class ScreenScene:
     # ------------------------------------------------------------ motion ---
     def camera(self, t, r):
         """Slow breathing push and drift; during the reveal a soft settle."""
-        b = (1 - math.cos(TAU * t / LOOP)) / 2
+        b = (1 - math.cos(TAU * t / self.loop)) / 2
         zoom = 1.0 + 0.012 * b
         zoom_par = 1.0 + 0.022 * b                # shapes sit nearer the lens
-        drift = np.array([10.0 * math.sin(TAU * t / LOOP) * self.sign,
-                          4.0 * math.sin(2 * TAU * t / LOOP)], np.float32)
+        drift = np.array([10.0 * math.sin(TAU * t / self.loop) * self.sign,
+                          4.0 * math.sin(2 * TAU * t / self.loop)], np.float32)
         if r is not None:
             settle = 1 - float(ease_out_soft(r))
             zoom *= 1 + 0.06 * settle
@@ -189,7 +192,7 @@ class ScreenScene:
         for i in range(len(f["ang"])):
             kx = math.cos(f["ang"][i]) * TAU / f["wl"][i]
             ky = math.sin(f["ang"][i]) * TAU / f["wl"][i]
-            s = f["amp"][i] * np.sin(kx * cx + ky * cy - TAU * f["cyc"][i] * t / LOOP + f["ph"][i])
+            s = f["amp"][i] * np.sin(kx * cx + ky * cy - TAU * f["cyc"][i] * t / self.loop + f["ph"][i])
             fx += s * math.cos(f["dang"][i])
             fy += s * math.sin(f["dang"][i])
         return (cv2.resize(fx, (WORK_W, WORK_H), interpolation=cv2.INTER_CUBIC),
@@ -211,10 +214,10 @@ class ScreenScene:
         v = rx * self.nrm[0] + ry * self.nrm[1]
         prof = np.exp(-(v / 240.0) ** 2)
         # a broad, slow swell of light travelling along the beam
-        swell = 0.5 + 0.5 * np.cos(TAU * (self.sign * u / 1700.0 - t / LOOP))
-        breath = 0.025 + 0.02 * math.sin(2 * TAU * t / LOOP)
+        swell = 0.5 + 0.5 * np.cos(TAU * (self.sign * u / 1700.0 - self.swell_cyc * t / self.loop))
+        breath = 0.025 + 0.02 * math.sin(self.breath_cyc * TAU * t / self.loop)
         core = np.exp(-((u / 650.0) ** 2 + (v / 190.0) ** 2))
-        frame = plate * (1 + 0.07 * prof * swell + breath * core)[..., None]
+        frame = plate * (1 + self.swell_amp * prof * swell + breath * core)[..., None]
 
         if r is not None:
             blur = 16.0 * (1 - float(ease_out(r / 0.8)))
@@ -241,7 +244,7 @@ class ScreenScene:
         layer_b = np.zeros((WORK_H, WORK_W), np.float32)
         P = self.core
         for i in range(len(sp["cyc"])):
-            x = t * sp["cyc"][i] / LOOP + sp["ph"][i]
+            x = t * sp["cyc"][i] / self.loop + sp["ph"][i]
             life = x - math.floor(x)
             gen = int(math.floor(x)) % int(sp["cyc"][i])
             u0 = (hash01(i, gen, 1) - 0.5) * 2700
@@ -272,7 +275,7 @@ class ScreenScene:
     def _draw_sprite(self, frame, s, t, r, zoom_par, drift):
         anchored = bool(s["sides"])
         # continuous float
-        ph = TAU * t / LOOP
+        ph = TAU * t / self.loop
         off = np.array([s["amp"] * math.sin(s["kx"] * ph + s["px"]),
                         s["amp"] * 0.8 * math.sin(s["ky"] * ph + s["py"])])
         rot = 0.0 if anchored else s["rot_amp"] * math.sin(s["kr"] * ph + s["pr"])
@@ -301,6 +304,10 @@ class ScreenScene:
                 scale *= 0.86 + 0.14 * e
                 rot += s["rot0"] * (1 - e)
                 off = off + s["to_core"] * 30.0 * (1 - e)
+        self._blit(frame, s, scale, rot, off, gain, blur, zoom_par, drift)
+
+    def _blit(self, frame, s, scale, rot, off, gain, blur, zoom_par, drift):
+        """Add one shape to the frame: turned and scaled about its pivot, moved by off."""
         a = math.radians(rot)
         R = np.array([[math.cos(a), -math.sin(a)], [math.sin(a), math.cos(a)]]) * scale
         piv = s["pivot"]

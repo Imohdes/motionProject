@@ -1,2 +1,3 @@
 build/
 __pycache__/
+output/motion_*_60s.mp4
