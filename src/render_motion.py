@@ -124,6 +124,8 @@ class MotionScene(ScreenScene):
         return out
 
     def _draw_sprite(self, frame, s, t, r, zoom_par, drift):
+        if s["hidden"]:
+            return
         if self.edge_keep:
             return self._draw_sprite_edge(frame, s, t, zoom_par, drift)
         ph = TAU * t / self.loop

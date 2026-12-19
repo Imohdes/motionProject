@@ -98,6 +98,7 @@ class ScreenScene:
             self.sprites.append(dict(
                 data=data, res=res, origin=origin, center=center, pivot=pivot, sides=sides,
                 core_box=core_box,
+                hidden=bool(d[f"s{i}_hidden"]) if f"s{i}_hidden" in d.files else False,
                 to_core=to_core,
                 rot0=float(rng.uniform(4, 8) * rng.choice([-1, 1])),
                 kx=int(rng.integers(1, 3)), ky=int(rng.integers(1, 3)), kr=int(rng.integers(1, 3)),

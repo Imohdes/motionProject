@@ -4,8 +4,10 @@ Takes the background of the stage design (build/layers_c.npz) and the shapes
 of design 1 (build/layers_a.npz), so render_motion.py can play design 1's
 motion over the new background. The clusters are re-composed for the stage:
   top right    fewer shapes, smaller (the cluster shrinks into its corner)
-  bottom left  bigger (the cluster grows out of its corner) and more shapes:
-               extra copies of its free-floating shapes fill out the corner
+  bottom left  bigger (the cluster grows out of its corner), same shapes
+The shapes keep design 1's exact motion: the ones left out of the top-right
+cluster stay in the file, hidden, so every shape gets the same motion as in
+design 1's video.
 
 Run:  python3 src/build_mix.py && python3 src/render_motion.py --variant d
 """
@@ -23,14 +25,7 @@ BOTTOM = list(range(14, 22))             # design 1's bottom-left shapes
 BOTTOM_SCALE = 1.45
 # extra shapes for the bottom-left corner: (copy of shape, centre x, centre y,
 # size, mirrored) in design 1's source coordinates (2000 x 858)
-EXTRA = [
-    (18, 115, 650, 1.25, False),
-    (15, 345, 628, 1.35, True),
-    (14, 575, 625, 1.15, True),
-    (17, 715, 735, 1.20, True),
-    (15, 830, 815, 1.10, False),
-    (18, 40, 548, 1.05, True),
-]
+EXTRA = []
 
 
 def feather(data, ramp=24):
@@ -85,9 +80,11 @@ def main():
     plate = cv2.resize(c["plate"], (sw, sh), interpolation=cv2.INTER_AREA)
     core, beam_dir = fit_beam(plate)
 
-    shapes = [scaled(a, i, (sw, 0), TOP_SCALE) for i in TOP_KEEP]
-    shapes += [scaled(a, i, (0, sh), BOTTOM_SCALE) for i in BOTTOM]
+    shapes = [scaled(a, i, (0, sh), BOTTOM_SCALE) if i in BOTTOM else scaled(a, i, (sw, 0), TOP_SCALE)
+              for i in range(int(a["n_sprites"]))]
+    hidden = [i not in BOTTOM and i not in TOP_KEEP for i in range(len(shapes))]
     shapes += [copy_at(a, *e) for e in EXTRA]
+    hidden += [False] * len(EXTRA)
 
     # keep sprites inside the design (anything past its edges is cut there,
     # as in design 1) and check that no two shapes sit on top of each other
@@ -102,14 +99,15 @@ def main():
         out.update({f"s{n}_data": data.astype(np.float16),
                     f"s{n}_origin": np.array([x0 + cx0, y0 + cy0], np.float32),
                     f"s{n}_center": s["center"], f"s{n}_core_box": s["core_box"],
-                    f"s{n}_size": s["size"]})
-    centres = np.array([s["center"] for s in shapes])
-    sizes = np.array([float(s["size"]) for s in shapes])
+                    f"s{n}_size": s["size"], f"s{n}_hidden": np.uint8(hidden[n])})
+    centres = np.array([s["center"] for s, hid in zip(shapes, hidden) if not hid])
+    sizes = np.array([float(s["size"]) for s, hid in zip(shapes, hidden) if not hid])
     worst = min((np.linalg.norm(centres[i] - centres[j]) - (sizes[i] + sizes[j]) / 2, i, j)
-                for i in range(len(shapes)) for j in range(i + 1, len(shapes)))
+                for i in range(len(centres)) for j in range(i + 1, len(centres)))
     np.savez_compressed(os.path.join(BUILD, "layers_d.npz"), plate=plate, beam_core=core,
                         beam_dir=beam_dir, sign=np.float32(1.0), n_sprites=len(shapes), **out)
-    print(f"d: {len(TOP_KEEP)} shapes top right, {len(BOTTOM) + len(EXTRA)} bottom left; "
+    print(f"d: {len(TOP_KEEP)} shapes top right, {len(BOTTOM) + len(EXTRA)} bottom left "
+          f"({sum(hidden)} hidden); "
           f"closest pair {worst[1]},{worst[2]} gap {worst[0]:.0f}")
 
 
