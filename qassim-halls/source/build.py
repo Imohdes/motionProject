@@ -48,9 +48,9 @@ def style(params):
     return css
 
 
-def render_page(sections, title, params, title_box, out_html):
-    """sections: list of dicts with geometry and rows."""
-    el = []
+def render_page(sections, title, params, title_box, out_html, extras=()):
+    """sections: list of dicts with geometry and rows; extras: raw elements (e.g. a date pill)."""
+    el = list(extras)
     if title:
         x0, y0, x1, y1 = title_box
         el.append(f'<div class="t title" style="left:{x0}px;top:{y0}px;width:{x1-x0}px;height:{y1-y0}px">{title}</div>')
@@ -63,23 +63,25 @@ def render_page(sections, title, params, title_box, out_html):
         pill = f'<span class="pill">{date}</span>' if date else ''
         el.append(f'<div class="t heading" style="right:{1125 - s["head_right"]}px;top:{bt + s["head_dy"]}px;width:700px;height:{s["bar_h"]}px"><span>{s["heading"]}</span>{pill}</div>')
         ht = s["hdr_top"]
+        hh = s.get("hdr_h", 60)
+        pitch = s.get("pitch", ROW_PITCH)
         for col in s["cols"]:
             x0, x1 = col["x"]
             hbg = ''
             if acc and col["hdr"] == "title":
                 hbg = (f'background:linear-gradient(to left,rgba({acc},1) 0%,rgba({acc},.6) 32%,'
                        f'rgba({acc},.2) 76%,rgba({acc},0) 100%);')
-            el.append(f'<div class="abs hdr hdr-{col["hdr"]}" style="{hbg}left:{x0}px;top:{ht}px;width:{x1-x0}px;height:60px"></div>')
+            el.append(f'<div class="abs hdr hdr-{col["hdr"]}" style="{hbg}left:{x0}px;top:{ht}px;width:{x1-x0}px;height:{hh}px"></div>')
             lx0, lw = (col["label_cx"] - 150, 300) if col.get("label_cx") else (x0, x1 - x0)
-            el.append(f'<div class="t hlabel" style="left:{lx0}px;top:{ht + params.get("HDR_DY", 0)}px;width:{lw}px;height:60px">{col["label"]}</div>')
+            el.append(f'<div class="t hlabel" style="left:{lx0}px;top:{ht + params.get("HDR_DY", 0)}px;width:{lw}px;height:{hh}px">{col["label"]}</div>')
         rt = s["rows_top"]
         n = len(s["rows"])
-        rh = s["pad_top"] + (n - 1) * ROW_PITCH + s["pad_bot"]
+        rh = s["pad_top"] + (n - 1) * pitch + s["pad_bot"]
         for ci, col in enumerate(s["cols"]):
             x0, x1 = col["x"]
             el.append(f'<div class="abs rows" style="left:{x0}px;top:{rt}px;width:{x1-x0}px;height:{rh}px"></div>')
             for k, row in enumerate(s["rows"]):
-                cy = rt + s["pad_top"] + k * ROW_PITCH + params.get("ROW_DY", 0)
+                cy = rt + s["pad_top"] + k * pitch + params.get("ROW_DY", 0)
                 txt = row["cells"][ci]
                 pad = col.get("pad", 10)
                 lx, rx = x0 + pad, x1 - pad
@@ -87,7 +89,7 @@ def render_page(sections, title, params, title_box, out_html):
                 if ci == col.get("sign_col_index", -1) and row.get("sign"):
                     # icon at the right edge of the title column (as on the Qassim screens);
                     # the text stays centred on the column unless it would touch the icon
-                    il = x1 - 14 - 26
+                    il = x1 - col.get("sign_inset", 14) - 26
                     el.append(f'<div class="sign" style="left:{il}px;top:{cy - 15 + params.get("SIGN_DY", 0)}px"></div>')
                     extra = f' data-limit="{il - 8 - lx}"'
                 fs = f'font-size:{col["size"]}px;' if col.get("size") else ''
