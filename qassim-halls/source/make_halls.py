@@ -15,6 +15,7 @@ P = dict(FONTS="../fonts", BG="../assets/bg_clean.png", SIGN="../assets/sign_ico
          HDR_SIZE=24.4, HDR_WEIGHT=700, HDR_SHIFT=-5,
          ROW_SIZE=17.5, ROW_WEIGHT=500, ROW_SHIFT=-1,
          GREEN_RGB="0,171,100", NAVY_RGB="0,86,140", ORANGE_RGB="222,125,45",
+         PILL_TRACK_W=180, PILL_TRACK_H=30, PILL_TRACK_SIZE=16.5,
          PILL_H=42, PILL_PAD=20, PILL_R=8, PILL_SIZE=23.5, PILL_GAP=18, PILL_SHIFT=4,
          ROW_DY=0, HDR_DY=0)
 
@@ -29,9 +30,22 @@ TITLE_BOX = (0, 260, 1129, 330)
 
 # Same outer width as the Tabuk screen (141-989), but the workshop-title column is
 # widened (340 -> 450 px) so titles sit at full size with room around them.
+# One identity colour per track (taken from the Qassim / HRDF material):
+# green and orange of the لقاءات logo, the navy of the header bars,
+# and the blue and mint accents of the event artwork.
+from halls import T_SEEK, T_EMP, T_ENT, T_STAFF, T_STU
+NAVY_TEXT = "#083A63"
+TRACK_COLORS = {
+    T_SEEK:  ("#00AB64", "#FFFFFF"),   # green
+    T_EMP:   ("#0B4F8A", "#FFFFFF"),   # navy
+    T_ENT:   ("#DD7B2C", "#FFFFFF"),   # orange
+    T_STAFF: ("#1691D0", "#FFFFFF"),   # blue
+    T_STU:   ("#28D3A1", NAVY_TEXT),   # mint
+}
+
 COLS = [
     dict(x=(539, 989), hdr="title", label="عنوان الورشة", sign_col_index=0, pad=24),
-    dict(x=(326, 526), hdr="navy", label="المسار"),
+    dict(x=(326, 526), hdr="navy", label="المسار", pad=4, pills=TRACK_COLORS),
     dict(x=(141, 313), hdr="orange", label="الوقت"),
 ]
 

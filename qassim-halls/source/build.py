@@ -34,6 +34,9 @@ body{position:relative;background:url('BG') 0 0/1125px 2000px no-repeat;font-fam
 .pill{display:inline-flex;align-items:center;justify-content:center;height:PILL_Hpx;padding:0 PILL_PADpx;border-radius:PILL_Rpx;background:rgb(221,123,44);
  font-weight:700;font-size:PILL_SIZEpx;transform:translateY(PILL_SHIFTpx)}
 .pill::before{content:'';display:none}
+/* track tags */
+.tpill{display:inline-flex;align-items:center;justify-content:center;width:PILL_TRACK_Wpx;height:PILL_TRACK_Hpx;border-radius:999px;
+ font-weight:500;font-size:PILL_TRACK_SIZEpx;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
 .sign{position:absolute;width:26px;height:30px;background:url('SIGN') 0 0/26px 30px no-repeat}
 """
 
@@ -89,6 +92,10 @@ def render_page(sections, title, params, title_box, out_html):
                     extra = f' data-limit="{il - 8 - lx}"'
                 fs = f'font-size:{col["size"]}px;' if col.get("size") else ''
                 fw = f'font-weight:{col["weight"]};' if col.get("weight") else ''
+                if col.get("pills"):
+                    # track tag: solid identity colour per track
+                    bg, fg = col["pills"][txt]
+                    txt = f'<span class="tpill" style="background:{bg};color:{fg}">{txt}</span>'
                 el.append(f'<div class="t cell fit"{extra} style="{fs}{fw}left:{lx}px;top:{cy - 19}px;width:{rx-lx}px;height:38px">{txt}</div>')
     html = f"""<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>{title or 'calib'}</title>
 <style>{style(params)}</style></head><body>

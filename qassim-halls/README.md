@@ -4,6 +4,7 @@ Three hall screens. For the display screens use the 4K files `hall-1-4k.png`, `h
 
 - All text is set in **SST Arabic** (Roman, Medium, Bold), the same font as the original screens. The sizes were measured from the originals: title Bold 62, day headings Medium 36.4, column headers Bold 24.4, and rows Medium 17.5.
 - Each day heading has its date (21, 22 and 23 December 2026) in the Qassim orange date pill.
+- Each track is a coloured tag in the identity colours: الباحثين عن عمل green `#00AB64`, أصحاب العمل navy `#0B4F8A`, رواد الأعمال orange `#DD7B2C`, الموظفين blue `#1691D0`, and الطلاب والطالبات mint `#28D3A1` with navy text. The colours are set in `TRACK_COLORS` in `source/make_halls.py`.
 - The workshop-title column is wider than on the Tabuk screen (450 px instead of 340). Every title fits at full size, so none are shrunk.
 - The data comes from the Qassim day screens for 21, 22 and 23 December 2026, which are in `source/originals/`.
 
