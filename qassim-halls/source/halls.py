@@ -84,7 +84,7 @@ HALLS = {
 }
 
 # Theater workshops (ورش عمل المسرح), open to all tracks, one list per day
-T_ALL = "جميع المسارات"
+T_THEATER = "ورش عمل مسرح لقاءات"   # section heading on the day screens
 THEATER_HALL = "المسرح"
 THEATER = [
     [("مستقبل العمل", "01:00 – 02:00 م"), ("قصص ملهمة", "02:00 – 03:00 م")],                          # 21 Dec

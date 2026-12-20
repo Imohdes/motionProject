@@ -1,13 +1,14 @@
 """Day screens (ورش العمل, one per day) in the layout of the original Qassim day screens:
 workshops grouped by track, columns عنوان الورشة / الوقت / القاعة, the date pill under
-the title, plus the theater workshops of that day (all tracks) as the last section.
+the title ("ورش عمل اليوم الأول" ...), plus the theater workshops of that day as the last
+section ("ورش عمل مسرح لقاءات"), as on the Tabuk day screen.
 
 The data comes from halls.py, so the hall edits (new workshops, new times) are included.
 """
 import os, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from build import render_page, shoot
-from halls import (HALLS, DATES, THEATER, THEATER_HALL, T_ALL,
+from halls import (HALLS, DAYS, DATES, THEATER, THEATER_HALL, T_THEATER,
                    T_SEEK, T_EMP, T_ENT, T_STAFF, T_STU, S1, S2, S3, S4, S5)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -34,17 +35,18 @@ COLS = [
     dict(x=(137, 280), hdr="orange", label="القاعة"),
 ]
 
-# Vertical layout.  The originals hold 5 tracks and 12-13 rows; with the added workshops
-# and the theater section a day has 6 sections and 15-16 rows, so the title block sits
-# higher (level with the logo), the header bars are 50 px instead of 60, the gaps between
-# sections shrink to fit, and the sign-language legend sits on the footer line (bg_day.png).
-LIFT = 100                         # title block raised by this much
-TITLE_BOX = (0, 168 - LIFT, 1114, 238 - LIFT)
-PILL = (332, 259 - LIFT, 783, 309 - LIFT)
-FIRST_BAR = 344 - LIFT
-BOTTOM = 1800                      # rows must end above the footer (legend and logos at 1842)
-BAR_H, HDR_GAP, HDR_H, ROWS_GAP = 46, 54, 50, 13
-PAD_TOP, PAD_BOT, PITCH = 21, 26, 38
+# Vertical layout, arranged like the Tabuk day screen ("ورش عمل اليوم الأول", date under it,
+# theater section "ورش عمل مسرح لقاءات" last).  The title block sits under the logo with room
+# around it, and the table ends well above the footer logos.  A day has 6 sections and 15-16
+# rows (the originals: 5 and 12-13), so rows are 34 px apart instead of 38, header bars are
+# 46 px instead of 60, and the gaps between sections shrink to fit.  The sign-language
+# legend sits on the footer line next to the logos (bg_day.png).
+TITLE_BOX = (0, 174, 1114, 244)
+PILL = (332, 265, 783, 315)
+FIRST_BAR = 350
+BOTTOM = 1770                      # clear space above the footer (legend and logos start at 1842)
+BAR_H, HDR_GAP, HDR_H, ROWS_GAP = 44, 52, 46, 10
+PAD_TOP, PAD_BOT, PITCH = 19, 23, 34
 MAX_GAP = 52
 
 TRACKS = [T_SEEK, T_EMP, T_ENT, T_STAFF, T_STU]
@@ -59,7 +61,7 @@ def day_sections(d):
         rows.sort(key=lambda r: (int(r[2]), ORDER[r[1]]))   # by hall, then time (as on the originals)
         if rows:
             out.append((tr, rows))
-    out.append((T_ALL, [(t, tm, THEATER_HALL, False) for t, tm in THEATER[d]]))
+    out.append((T_THEATER, [(t, tm, THEATER_HALL, False) for t, tm in THEATER[d]]))
     return out
 
 
@@ -106,6 +108,6 @@ for d, date in enumerate(DATES):
     secs, gap, bottom = layout(day_sections(d))
     for params, suffix, scale in ((P, "", 1), (P4K, "-4k", SCALE_4K)):
         html = os.path.join(HERE, "html", f"day-{day}{suffix}.html")
-        render_page(secs, "ورش العمل", params, TITLE_BOX, html, extras=[date_pill(date)])
+        render_page(secs, f"ورش عمل {DAYS[d]}", params, TITLE_BOX, html, extras=[date_pill(date)])
         shoot(html, os.path.join(OUT, f"day-{day}{suffix}.png"), scale)
     print("day", day, "sections", len(secs), "gap", round(gap, 1), "rows bottom", bottom)
