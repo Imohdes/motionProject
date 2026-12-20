@@ -58,7 +58,7 @@ def day_sections(d):
     out = []
     for tr in TRACKS:
         rows = [(t, tm, str(h), sign) for h, days in HALLS.items() for (t, track, tm, sign) in days[d] if track == tr]
-        rows.sort(key=lambda r: (int(r[2]), ORDER[r[1]]))   # by hall, then time (as on the originals)
+        rows.sort(key=lambda r: (ORDER[r[1]], int(r[2])))   # by time; same time: by hall
         if rows:
             out.append((tr, rows))
     out.append((T_THEATER, [(t, tm, THEATER_HALL, False) for t, tm in THEATER[d]]))

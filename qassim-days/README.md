@@ -7,7 +7,7 @@ Three day screens. For the display screens use the 4K files `day-21-4k.png`, `da
 - The workshops are grouped by track, with the columns عنوان الورشة, الوقت and القاعة.
 - The theater section "ورش عمل مسرح لقاءات" comes last.
 
-- The workshops come from the hall data in `qassim-halls/source/halls.py`, so the hall edits are included: the new times in Hall 3 on 21 Dec, "كن محترفًا.. وابنِ مسيرتك الوظيفية" (Hall 3, 01:00), and "كفاءة التخصصات التعليمية في سوق العمل" (Hall 2, 02:00). Within a track, rows are sorted by hall and then by time, as on the originals.
+- The workshops come from the hall data in `qassim-halls/source/halls.py`, so the hall edits are included: the new times in Hall 3 on 21 Dec, "كن محترفًا.. وابنِ مسيرتك الوظيفية" (Hall 3, 01:00), and "كفاءة التخصصات التعليمية في سوق العمل" (Hall 2, 02:00). Within a track, rows are sorted by time. Workshops at the same time are sorted by hall.
 - Each day ends with the theater workshops under the heading "ورش عمل مسرح لقاءات", and the hall column reads "المسرح":
   - 21 Dec: مستقبل العمل, 01:00–02:00, and قصص ملهمة, 02:00–03:00.
   - 22 Dec: الذكاء العاطفي في زمن التحول الرقمي, 01:00–02:00, and قصص ملهمة, 02:00–03:00.
