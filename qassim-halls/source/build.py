@@ -29,6 +29,11 @@ body{position:relative;background:url('BG') 0 0/1125px 2000px no-repeat;font-fam
 .hlabel{font-weight:HDR_WEIGHT;font-size:HDR_SIZEpx;transform:translateY(HDR_SHIFTpx)}
 .rows{border-radius:14px;background:rgba(255,255,255,.06)}
 .cell{font-weight:ROW_WEIGHT;font-size:ROW_SIZEpx;transform:translateY(ROW_SHIFTpx)}
+.heading{gap:PILL_GAPpx}
+/* date pill: same orange and type as the Qassim day-screen date pill, compact */
+.pill{display:inline-flex;align-items:center;justify-content:center;height:PILL_Hpx;padding:0 PILL_PADpx;border-radius:PILL_Rpx;background:rgb(221,123,44);
+ font-weight:700;font-size:PILL_SIZEpx;transform:translateY(PILL_SHIFTpx)}
+.pill::before{content:'';display:none}
 .sign{position:absolute;width:26px;height:30px;background:url('SIGN') 0 0/26px 30px no-repeat}
 """
 
@@ -51,7 +56,9 @@ def render_page(sections, title, params, title_box, out_html):
         acc = s.get("accent")
         bar_bg = f'background:rgb({acc});' if acc else ''
         el.append(f'<div class="abs bar" style="{bar_bg}left:{s["bar_x"]}px;top:{bt}px;width:10px;height:{s["bar_h"]}px"></div>')
-        el.append(f'<div class="t heading" style="right:{1125 - s["head_right"]}px;top:{bt + s["head_dy"]}px;width:600px;height:{s["bar_h"]}px">{s["heading"]}</div>')
+        date = s.get("date")
+        pill = f'<span class="pill">{date}</span>' if date else ''
+        el.append(f'<div class="t heading" style="right:{1125 - s["head_right"]}px;top:{bt + s["head_dy"]}px;width:700px;height:{s["bar_h"]}px"><span>{s["heading"]}</span>{pill}</div>')
         ht = s["hdr_top"]
         for col in s["cols"]:
             x0, x1 = col["x"]
@@ -97,6 +104,6 @@ document.fonts.ready.then(fit);
     open(out_html, "w").write(html)
 
 
-def shoot(html, png):
+def shoot(html, png, scale=1):
     env = {**os.environ, "NODE_PATH": subprocess.check_output(["npm", "root", "-g"]).decode().strip()}
-    subprocess.run(["node", os.path.join(HERE, "shoot.js"), os.path.abspath(html), os.path.abspath(png)], check=True, env=env)
+    subprocess.run(["node", os.path.join(HERE, "shoot.js"), os.path.abspath(html), os.path.abspath(png), str(scale)], check=True, env=env)
