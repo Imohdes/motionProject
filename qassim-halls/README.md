@@ -8,6 +8,10 @@ Three hall screens. For the display screens use the 4K files `hall-1-4k.png`, `h
 - The workshop-title column is wider than on the Tabuk screen (450 px instead of 340). Every title fits at full size, so none are shrunk.
 - The data comes from the Qassim day screens for 21, 22 and 23 December 2026, which are in `source/originals/`.
 
+## Without the track column
+
+`no-track/` holds the same three screens without the المسار column, with the latest data: for example, the sign icon is on «المهارات الشخصية» in Hall 2. Use `no-track/hall-1-4k.png`, `no-track/hall-2-4k.png` and `no-track/hall-3-4k.png` on the display screens; the 1125×2000 files sit next to them. The table keeps the same outer width: the workshop-title column takes the freed space (609 px) and the time column is 226 px.
+
 ## Regenerate
 
 SST Arabic is a licensed Monotype font, so it is **not** in this public repo. Copy `SSTArabic-Roman.ttf`, `SSTArabic-Medium.ttf` and `SSTArabic-Bold.ttf` into `source/fonts/`, then run:
@@ -15,6 +19,8 @@ SST Arabic is a licensed Monotype font, so it is **not** in this public repo. Co
 ```bash
 cd qassim-halls/source && python3 make_halls.py
 ```
+
+For the screens without the track column, run `python3 make_halls.py --no-track`. It writes to `qassim-halls/no-track/`.
 
 - The workshop data is in `source/halls.py`, grouped by hall, then by day, then as (title, track, time, sign language).
 - The layout and sizes are in `source/make_halls.py` and `source/build.py`.
